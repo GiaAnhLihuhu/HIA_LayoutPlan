@@ -2,6 +2,22 @@
 
 Trang xem kế hoạch level L61–300 của Hunt It All (Hole Em All). Số lượng goal, size goal, support s1–s10, timer, bom và growth luôn bám **plan v26**.
 
+## [1.8.0] — 2026-12-24
+### Thêm L53–60 (chương mới "Tiệm bánh ngọt & quầy ăn nhanh")
+- Trang giờ có **248 màn, 16 chương** (L53–300). L61–300 giữ nguyên hoàn toàn (đã so từng màn).
+- Kiểm 8 màn L53–60 đã dựng (bản v21, `LevelGen/out/Level_5x_unity.json`) so với plan v26: **cả 8 màn lệch**.
+  - Size goal thấp hơn v26 1 bậc ở 7/8 màn.
+  - Số lượng goal lệch: L53 G1 164 so với v26 128, L56 G1 114 so với 68.
+  - Đồ phụ theo size lệch, thiếu size 7–8; timer lệch (L55 85 s so với 100 s).
+  - Tỉ lệ hố dưới đích (L55 chỉ 1,00); corndog (L57) và hotdog (L58) dài ~10 u nên chỉ ăn được ở size 10–11.
+- Plan mới cho L53–60 theo v26: giữ câu chuyện của bản đã dựng, đổi goal cho đúng size v26 và size ăn được thật, màu tách nền, map mỗi màn một nền.
+  - Hard (L55) đúng số lượng v26. Normal lệch ≤ 10%. Relief (L53, L56, L60) chỉnh tự do cho dễ ăn.
+- Layout lớn: L53 sọc dài, L56 ô khung, L58 khối dày, L60 mandala; L54, L55, L57, L59 bố cục lưới cụm. L58 theo layout mặc định cần 111% timer, đổi sang khối dày còn 55%.
+- Kiểm: không hồ / đảo rời, đường đi 23–80% timer, 24–60 object trong khung hình đầu màn, giống màn khác tối đa 78%.
+- Đồ phụ không dùng nhà, máy bán hàng, đèn giao thông… làm đồ lấp (luật v4: công trình chỉ 1–4 cái).
+- Trạng thái L53–60: "Đã dựng bản v21 — cần dựng lại theo plan v26". Chưa sửa asset Unity.
+- CSV mới: `Planning/Level_Story_Plan_L53-300_v26.csv` (248 dòng). File L61–300 cũ giữ nguyên.
+
 ## [1.7.0] — 2026-12-24
 ### Xem vị trí từng object trên map
 - Trong thẻ màn, bấm vào một goal, một đồ phụ hoặc một loại bom: map chỉ làm nổi các vị trí của object đó (viền hồng), mọi thứ khác mờ đi. Thanh phía trên map ghi tên object và số vị trí; bấm "Hiện tất cả" hoặc bấm lại object để bỏ chọn.

@@ -2,6 +2,13 @@
 
 Trang xem kế hoạch level L61–300 của Hunt It All (Hole Em All). Số lượng goal, size goal, support s1–s10, timer, bom và growth luôn bám **plan v26**.
 
+## [1.9.2] — 2026-12-24
+### Phân trang theo level
+- Danh sách chia trang 50 màn theo thứ tự level (5 trang: L53–102, L103–152, L153–202, L203–252, L253–300). Cuối danh sách là hàng nút trang ghi khoảng màn, bấm thẳng; vẫn có ‹ ›.
+- Khi tìm / lọc: kết quả cũng chia 50 màn mỗi trang.
+- Thanh tên chương ở trên: bấm là mở đúng trang có chương đó và cuộn tới tiêu đề chương; các chương thuộc trang đang xem được tô đậm.
+- Hàng nút trang có ở cả đầu và cuối danh sách (đỡ phải kéo lên xuống).
+
 ## [1.9.1] — 2026-12-24
 ### Phân trang dễ bấm hơn
 - Cuối danh sách là hàng nút đủ 16 chương (tên + khoảng màn), bấm thẳng vào chương bất kỳ; nút ‹ › vẫn còn ở hai đầu. Khi tìm / lọc thì hàng nút là số trang.

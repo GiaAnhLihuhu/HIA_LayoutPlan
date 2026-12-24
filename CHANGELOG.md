@@ -2,6 +2,29 @@
 
 Trang xem kế hoạch level L61–300 của Hunt It All (Hole Em All). Số lượng goal, size goal, support s1–s10, timer, bom và growth luôn bám **plan v26**.
 
+## [1.10.0] — 2026-12-24
+### Cụm đồ phụ xếp có chủ đích
+- Trước đây: mỗi cụm trên map lấy object theo thứ tự danh sách đồ phụ cho đủ số lượng, nên một cụm hay trộn 5–7 món không liên quan, không có kiểu xếp nào rõ ràng.
+- Giờ mỗi cụm được gán một kiểu xếp, chọn theo hình cụm và số cỡ trong cụm:
+  - **Đều**: cả cụm một món (hoặc mỗi cỡ một món), xếp đều.
+  - **Lồng**: các lớp theo cỡ, to ở tâm, nhỏ ra ngoài, mỗi lớp một món.
+  - **Xen kẽ**: hai món cùng cỡ xen nhau trên vòng (chỉ dùng cho mandala, xoắn ốc, vignette và cụm tròn).
+  - **Bàn cờ**: hai món xen ô (khối, ô ruộng, cụm lưới).
+  - **Khung + lõi**: món A làm khung ngoài, món B làm lõi.
+  - **Xen hàng**: mỗi hàng một món, hai món xen hàng.
+  - **Vòng mở màn nhiều màu**: mỗi màu của vòng quanh hố là một món.
+- Luật: chỉ dải cỡ lớn nhất của cụm mới được xếp 2 món; cụm kề nhau không lặp món; vật chứa / vật đỡ nằm ở lõi cụm, đồ bên trong lấy từ chính cụm đó.
+- Kết quả trên 248 màn: 8407 cụm, 97% cụm dùng ≤ 3 món (70% chỉ 1 món).
+- Tab "Bố trí & bom" có thẻ **Cụm đồ phụ**: liệt kê từng cụm, kiểu xếp, lý do, các món và số lượng. Bấm một cụm để khoanh nó trên map.
+- Nút **Màu object** trên map: tô đồ phụ theo màu thật của object trong catalog để nhìn ra kiểu xếp.
+### Danh sách đồ phụ khớp với map
+- Số lượng từng món trong danh sách đồ phụ (thẻ màn + CSV) giờ lấy từ số đếm thật trên map. Tổng mỗi size vẫn đúng v26 và số vật chứa giữ nguyên.
+- Các món không còn xuất hiện trên map được bỏ khỏi danh sách.
+### Sửa
+- Vật chứa chỉ lấy đồ từ chỗ đông, cách điểm xuất phát > 40 u, nên không còn chỗ trống biến thành hồ.
+- Đường đi tối ưu tính đồ bên trong vật chứa tại đúng chỗ vật chứa. L185 trước đây 96% timer, giờ dưới 95%; cả 248 màn ≤ 94% timer.
+- Độ giống nhau: đổi biến thể cho 6 màn (L84, L85, L155, L263, L271, L276); giống nhất còn 79,9% (L102 – L88).
+
 ## [1.9.3] — 2026-12-24
 ### Khu câu chuyện bật / tắt được
 - Lớp khu câu chuyện trên map (ô khu tô xen, đường nét đứt nối các khu, số + tên khu) mặc định ẩn, cả ở thẻ nhỏ ngoài danh sách.

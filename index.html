@@ -226,6 +226,13 @@ button.it,button.gt{font:inherit;color:inherit;width:100%;display:block}
 .focusbar b{font-weight:800}
 .focusbar button{white-space:nowrap;flex:none;margin-left:auto;height:28px;padding:0 10px;border-radius:7px;border:1px solid #f9a8d4;background:#fff;color:#9d174d;font-weight:700;cursor:pointer}
 .hint{font-size:12px;color:#64748b;margin:-2px 0 8px}
+.cll{display:grid;gap:6px;max-height:520px;overflow:auto;padding-right:4px}
+.clr{display:grid;grid-template-columns:26px minmax(0,1fr) auto;gap:8px;align-items:center;text-align:left;font:inherit;color:inherit;background:#f8fafc;border:1px solid #e9eef3;border-radius:10px;padding:6px 8px;cursor:pointer}
+.clr:hover{border-color:#93c5fd}.clr.sel{border-color:#ff006e;background:#fff0f6}
+.clr .cn{width:24px;height:24px;border-radius:7px;background:#0f172a;color:#fff;font-weight:800;font-size:12px;display:grid;place-items:center}
+.clr .ct{font-size:13px;line-height:1.3}.clr .ct small{display:block;color:#64748b;font-size:11.5px}
+.clr .ci{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end}.clr .ci>span{display:flex;align-items:center;gap:2px;font-size:11px;font-weight:700}
+.clr .ci .spr,.clr .ci .noimg{width:26px;height:26px}.clr .ci em{font-style:normal}
 .sumline{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px}
 /* bom */
 .bl{display:grid;gap:8px}
@@ -269,6 +276,7 @@ button.it,button.gt{font:inherit;color:inherit;width:100%;display:block}
   <div class="mapbox">
    <div class="maptools">
     <label class="sw"><input type="checkbox" id="rt"><span class="tr"></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="18" r="2.2"/><circle cx="19" cy="6" r="2.2"/><path d="M7 17c5-1 2-8 7-9.5 1.3-.4 2.4-.6 3-.5"/></svg>Đường đi tối ưu</label>
+    <label class="sw" title="Tô đồ phụ theo màu thật của object để thấy kiểu xếp trong cụm"><input type="checkbox" id="objc" checked><span class="tr"></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="8" cy="8" r="3.5"/><circle cx="16" cy="8" r="3.5"/><circle cx="12" cy="15.5" r="3.5"/></svg>Màu object</label>
     <label class="sw" title="Khu câu chuyện: tự bật khi mở tab Câu chuyện"><input type="checkbox" id="stv"><span class="tr"></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h6a3 3 0 0 1 3 3v11a2 2 0 0 0-2-2H4z"/><path d="M20 5h-6a3 3 0 0 0-3 3v11a2 2 0 0 1 2-2h7z"/></svg>Khu câu chuyện</label>
     <label class="sw"><input type="checkbox" id="camv"><span class="tr"></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8h3l2-3h8l2 3h3v11H3z"/><circle cx="12" cy="13" r="3.5"/></svg>Camera đầu màn</label>
     <div class="lg"><span><i style="background:#111"></i>Hố</span><span><i style="background:#e2574c;box-shadow:0 0 0 3px #e2574c44"></i>Goal</span><span><i style="background:#9aa3ad"></i>Đồ phụ</span><span><b style="color:#d62828">✕</b> Bom</span><span><i style="background:#ede9fe;border:2px solid #7c3aed;border-radius:3px"></i>Vật chứa (có đồ trong)</span><span><i style="background:#e0f2fe;border:2px solid #0369a1;border-radius:3px"></i>Vật đỡ (có đồ trên)</span></div>
@@ -532,7 +540,11 @@ function makeLayout(d){
   const slots=groups.reduce((a,P)=>a+P.length,0);
   let queue=[];sizes.forEach(s=>{for(let i=0;i<supBy[s];i++)queue.push(s);});
   const perSlot=queue.length/Math.max(1,slots);
-  let qi=0;groups.forEach((P,gi)=>{const want=gi==groups.length-1?queue.length-qi:Math.round(perSlot*P.length);const take=queue.slice(qi,qi+want);qi+=take.length;
+  let qi=0;groups.forEach((P,gi)=>{const last=gi==groups.length-1;const want=last?queue.length-qi:Math.round(perSlot*P.length);let end=Math.min(queue.length,qi+want);
+    // cắt đúng ranh giới size: mỗi cụm 1–2 size, không vụn
+    if(!last&&end>qi&&end<queue.length){const sv=queue[end-1];let b0=end;while(b0>qi&&queue[b0-1]===sv)b0--;let b1=end;while(b1<queue.length&&queue[b1]===sv)b1++;
+      const TH=(window.__SNAP??.1);if(b1-end<=want*TH)end=b1;else if(end-b0<=want*TH&&b0>qi)end=b0;}
+    const take=queue.slice(qi,end);qi=end;
     P.forEach((o,j)=>{o.items=take.filter((_,k)=>k%P.length==j);});});
   // ô goal cũng nhận đồ to (size≥5) dư làm "khối" ở tâm như AIH — không, giữ goal sạch
   // hình cho từng ô
@@ -629,11 +641,11 @@ function xformLayout(L,rot,st,grid){
   if(grid&&L.cells.length){const mx=Math.min(...L.cells.map(t=>t.x)),my=Math.min(...L.cells.map(t=>t.y));L.cells.forEach(t=>{t.c=Math.round((t.x-mx)/L.S);t.r=Math.round((t.y-my)/L.S);});}
 }
 /* vật chứa / vật đỡ: dời k chấm đồ size 1 (đúng object bên trong) vào lòng / lên mặt mỗi vật */
-function contize(L,d){if(L._cz)return L;L._cz=1;const CI={};(d.sr||[]).forEach(o=>o.it.forEach(it=>{if((it[2]==='c'||it[2]==='d')&&it[3])CI[it[0]]={k:it[2],inId:it[3],n:it[4]||3};}));
+function contize(L,d){if(L._cz)return L;L._cz=1;supIds(L,d);const CI={};(d.sr||[]).forEach(o=>o.it.forEach(it=>{if((it[2]==='c'||it[2]==='d')&&it[3])CI[it[0]]={k:it[2],inId:it[3],n:it[4]||3};}));
   if(!Object.keys(CI).length)return L;const sid=supIds(L,d),used=new Set(),S1=[];L.sups.forEach((q,j)=>{if(q.s===1)S1.push(j);});const DEN={};S1.forEach(j=>{const q=L.sups[j];let n=0;for(const m of S1){const z=L.sups[m];if(Math.abs(z.x-q.x)<5&&Math.abs(z.y-q.y)<5)n++;}DEN[j]=n;});
   L.sups.forEach((o,i)=>{const c=CI[sid[i]];if(!c)return;o.cont=c.k;used.add(i);
-    const R=Math.max(.5,Math.min(FP[o.s]*.42,o.rm||99))*.55;const pool=[],hx=L.hole.x,hy=L.hole.y;L.sups.forEach((q,j)=>{if(q.s===1&&!q.cont&&!q.inC&&!used.has(j)&&Math.hypot(q.x-hx,q.y-hy)>16){const dd=Math.hypot(q.x-o.x,q.y-o.y);pool.push([j,dd<=30?dd:1000-(DEN[j]||0)]);}});
-    pool.sort((a,b)=>a[1]-b[1]);pool.slice(0,c.n).forEach(([j],t)=>{const q=L.sups[j],a=t/c.n*Math.PI*2;used.add(j)
+    const R=Math.max(.5,Math.min(FP[o.s]*.42,o.rm||99))*.55;const pool=[],hx=L.hole.x,hy=L.hole.y;L._tk=L._tk||{};L._csz=L._csz||(()=>{const m={};L.sups.forEach(q=>{if(q.s===1)m[q.cl]=(m[q.cl]||0)+1;});return m;})();L.sups.forEach((q,j)=>{if(q.s===1&&!q.cont&&!q.inC&&!used.has(j)&&Math.hypot(q.x-hx,q.y-hy)>40){const dd=Math.hypot(q.x-o.x,q.y-o.y);pool.push([j,dd<=30?dd:1000-(DEN[j]||0)]);}});
+    pool.sort((a,b)=>a[1]-b[1]);const pk=[];const nb=j=>{const q=L.sups[j];let n=0;for(const z of L.sups){if(z!==q&&!z.inC&&!z._tk&&Math.abs(z.x-q.x)<12&&Math.abs(z.y-q.y)<12)n++;if(n>=6)break;}return n;};for(const [j] of pool){if(pk.length>=c.n)break;if(nb(j)<6)continue;const cl=L.sups[j].cl;if((L._tk[cl]||0)>=Math.max(1,Math.floor(L._csz[cl]*.25)))continue;L._tk[cl]=(L._tk[cl]||0)+1;L.sups[j]._tk=1;pk.push([j]);}pk.forEach(([j],t)=>{const q=L.sups[j],a=t/c.n*Math.PI*2;used.add(j)
       if(sid[j]!==c.inId){const sw=L.sups.findIndex((z,m)=>z.s===1&&sid[m]===c.inId&&!z.inC&&!used.has(m));if(sw>=0)sid[sw]=sid[j];sid[j]=c.inId;}
       q.ox=q.x;q.oy=q.y;q.x=o.x+(c.n>1?Math.cos(a)*R:0);q.y=o.y+(c.n>1?Math.sin(a)*R:0);q.inC=1;q.cid=sid[i];q.lock=Math.max(1,o.s-1);q.rm=Math.min(q.rm||99,R*.55);});});
   return L;}
@@ -738,7 +750,7 @@ function inPoly(x,y,P){let c=false;for(let i=0,j=P.length-1;i<P.length;j=i++){co
 function fillAvoid(n,x0,y0,w,h,p,avoid){let q=p;for(let it=0;it<40;it++){const cols=Math.max(1,Math.floor(w/q)),rows=Math.max(1,Math.floor(h/q)),o=[];for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){const x=x0+(c+.5)*w/cols,y=y0+(r+.5)*h/rows;if(!avoid||!avoid(x,y))o.push([x,y]);}if(o.length>=n){const ex=o.length-n;return o.sort((a,b)=>a[1]-b[1]||a[0]-b[0]).slice(0,o.length-ex);}q*=.95;}return gridN(n,x0+w/2,y0+h/2,p*.7);}
 function chunk(n,k){return splitEven(n,Math.max(1,k));}
 /* đặt danh sách điểm cho một nhóm */
-function put(L,g,pts){pts.forEach(([x,y])=>{if(g.goal)L.goals.push({x,y,f:g.f,gi:g.gi,big:g.s>=6&&g.n<=16});else L.sups.push({x,y,s:g.s,rm:g.p*.48});});}
+function put(L,g,pts){const cl='g'+(L._gc=(L._gc||0)+1);pts.forEach(([x,y])=>{if(g.goal)L.goals.push({x,y,f:g.f,gi:g.gi,big:g.s>=6&&g.n<=16});else L.sups.push({x,y,s:g.s,rm:g.p*.48,cl});});}
 function startRing(L,hx,hy,g){ // vòng mở màn: 2 vòng đồ size 1 quanh hố
   if(!g||g.n<8)return 0;const p=g.p,n1=Math.min(Math.round(2*Math.PI*3.2/p),Math.floor(g.n*.3));const n2=Math.min(Math.round(2*Math.PI*(3.2+p)/p),Math.floor(g.n*.3)-n1);
   put(L,g,ringN(n1,hx,hy,3.2,0));if(n2>0)put(L,g,ringN(n2,hx,hy,3.2+p,.3));g.n-=n1+Math.max(0,n2);return n1+Math.max(0,n2);}
@@ -974,7 +986,7 @@ function makeArch(d){
 const GROW=[0,8,30,38,145,205,515,795,1560,2155,3500],PTS=[1,3,3,9,9,15,15,20,20,25,25];
 function computeRoute(L,d){
   if(L.route)return L.route;
-  const items=[];L.goals.forEach(o=>items.push({x:o.x,y:o.y,s:(d.g[o.gi].e||d.g[o.gi].s),tag:d.g[o.gi].s,goal:1}));L.sups.forEach(o=>items.push({x:o.ox??o.x,y:o.oy??o.y,s:o.lock||o.s,tag:o.s}));
+  const items=[];L.goals.forEach(o=>items.push({x:o.x,y:o.y,s:(d.g[o.gi].e||d.g[o.gi].s),tag:d.g[o.gi].s,goal:1}));L.sups.forEach(o=>items.push({x:o.x,y:o.y,s:o.lock||o.s,tag:o.s}));
   const cl=L.cells.map(t=>({x:t.x,y:t.y,it:[]}));
   items.forEach(it=>{let b=null,bd=1e9;for(const c of cl){const dd=Math.abs(c.x-it.x)+Math.abs(c.y-it.y);if(dd<bd){bd=dd;b=c;}}b.it.push(it);});
   const G=L.gnd,H=G.gh,idx=(gx,gy)=>gx*H+gy;
@@ -1002,12 +1014,58 @@ function computeRoute(L,d){
 }
 /* ---------- vẽ ---------- */
 /* gán object cụ thể cho từng chấm đồ phụ: theo size, chia tỉ lệ số lượng, mỗi object một vùng liền */
-function supIds(L,d){if(L._sid)return L._sid;const by={};L.sups.forEach((o,i)=>{(by[o.s]=by[o.s]||[]).push(i);});const out=new Array(L.sups.length).fill(null);
-  const B=16,key=o=>{const r=Math.floor((o.y-(L.y0||0))/B),c=Math.floor((o.x-(L.x0||0))/B);return r*1000+(r%2?999-c:c);};
-  (d.sr||[]).forEach(row=>{const pool=by[row.s];if(!pool||!pool.length)return;const tot=row.it.reduce((a,t)=>a+t[1],0)||1;
-    pool.sort((a,b)=>{const A=L.sups[a],Bq=L.sups[b],ka=key(A),kb=key(Bq);return ka-kb||Math.atan2(A.y,A.x)-Math.atan2(Bq.y,Bq.x);});
-    let acc=0,k=0;row.it.forEach(([id,n],j)=>{acc+=n;const end=j==row.it.length-1?pool.length:Math.round(acc/tot*pool.length);for(;k<end;k++)out[pool[k]]=id;});});
-  L._sid=out;return out;}
+/* gán object cho từng chấm đồ phụ THEO CỤM, có kiểu xếp chủ đích (lồng, xen kẽ, bàn cờ, khung + lõi, xen hàng, đều) */
+const PAT_VN={nest:'Lồng',alt:'Xen kẽ',checker:'Bàn cờ',frame:'Khung + lõi',rows:'Xen hàng',uni:'Đều',start:'Vòng mở màn nhiều màu',corering:'Lõi + viền'};
+const SHAPE_VN={ring:'vòng',ring2:'vòng đôi',ring3:'vòng 3 lớp',squares:'khung vuông',grid:'lưới',diamond:'thoi',clus:'cụm nhóm',plus:'chữ thập',rows:'hàng',line:'dải',star:'sao',flower:'hoa',flower5:'hoa 5',sun:'tia mặt trời',hex:'tổ ong',spiral:'xoắn',checkdisc:'bàn cờ tròn',plusring:'chữ thập + vòng'};
+function supIds(L,d){if(L._sid)return L._sid;const N=L.sups.length,out=new Array(N).fill(null);
+  // 1) cụm: arch = mỗi lần put; mặc định = ô gần nhất
+  if(!L.arch&&L.cells){L.sups.forEach(o=>{if(o.cl)return;let b=0,bd=1e9;L.cells.forEach((t,k)=>{const q=(t.x-o.x)**2+(t.y-o.y)**2;if(q<bd){bd=q;b=k;}});o.cl='c'+b;});}
+  L.sups.forEach((o,i)=>{if(!o.cl)o.cl='x'+Math.round(o.x/12)+'_'+Math.round(o.y/12);});
+  const CL={};L.sups.forEach((o,i)=>(CL[o.cl]??=[]).push(i));
+  // 2) bộ object theo size (lấy ID từ roster; SỐ LƯỢNG do cụm quyết định, không chẻ dải theo số cũ)
+  const POOL={},CONT={};(d.sr||[]).forEach(r=>r.it.forEach(it=>{if(it[2]==='c'||it[2]==='d')(CONT[r.s]??=[]).push({id:it[0],n:it[1],done:0});else (POOL[r.s]??=[]).push(it[0]);}));
+  Object.values(POOL).forEach(a=>a.sort());const got={};let ord=0;const lastUse={};
+  const pickIds=(s,k,avoid)=>{let a=(POOL[s]||[]).slice();if(!a.length)a=(CONT[s]||[]).map(c=>c.id);if(!a.length)return [];
+    const sc=id=>(avoid.includes(id)?100:0)+((lastUse[id]??-99)>=ord-1?10:0)+(got[id]||0)/1000;a.sort((x,y)=>sc(x)-sc(y)||(x<y?-1:1));return a.slice(0,Math.min(k,a.length));};
+  const setIds=(idxs,id)=>{idxs.forEach(i=>out[i]=id);got[id]=(got[id]||0)+idxs.length;lastUse[id]=ord;};
+  const take=(s,idxs,avoid,used)=>{if(!idxs.length)return used;const [id]=pickIds(s,1,avoid.concat(used));if(id){setIds(idxs,id);used.push(id);}return used;};
+  const cellOf=cl=>cl[0]==='c'?L.cells[+cl.slice(1)]:null;
+  const keys=Object.keys(CL).sort((a,b)=>{const A=CL[a],B=CL[b];const ya=A.reduce((s,i)=>s+L.sups[i].y,0)/A.length,yb=B.reduce((s,i)=>s+L.sups[i].y,0)/B.length,xa=A.reduce((s,i)=>s+L.sups[i].x,0)/A.length,xb=B.reduce((s,i)=>s+L.sups[i].x,0)/B.length;return Math.round(ya/20)-Math.round(yb/20)||xa-xb;});
+  const REC=[];let prevIds=[];
+  keys.forEach((cl,ci)=>{ord++;const M=CL[cl];const cx=M.reduce((s,i)=>s+L.sups[i].x,0)/M.length,cy=M.reduce((s,i)=>s+L.sups[i].y,0)/M.length;
+    const t=cellOf(cl),shape=t?(t.role==='start'?(L.spShape||'ring2'):t.shape||'grid'):(L.arch||'');const rec={cl,cx,cy,shape,bands:[],n:M.filter(i=>!L.sups[i].inC).length};
+    // vòng mở màn: mỗi màu một object
+    if(M.some(i=>L.sups[i].col)){const byc={};M.forEach(i=>(byc[L.sups[i].col||'_']??=[]).push(i));const used=[];Object.values(byc).forEach(g=>{const s0=L.sups[g[0]].s;const u0=used.length;take(s0,g,prevIds,used);rec.bands.push({s:s0,ids:used.slice(u0)});});rec.type='start';rec.ids=used;REC.push(rec);prevIds=used;return;}
+    // xếp lại size trong cụm: đồ to ở tâm, nhỏ ra ngoài (cụm hình vòng); lưới / hàng giữ chỗ
+    const radial=!/^(grid|squares|diamond|rows|line|checkdisc)$/.test(shape)&&!L.arch;
+    if(radial&&M.length>3){const sz=M.map(i=>L.sups[i].s).sort((a,b)=>b-a);const pos=M.slice().sort((a,b)=>Math.hypot(L.sups[a].x-cx,L.sups[a].y-cy)-Math.hypot(L.sups[b].x-cx,L.sups[b].y-cy));
+      const xy=pos.map(i=>[L.sups[i].x,L.sups[i].y,L.sups[i].rm]);M.slice().sort((a,b)=>L.sups[b].s-L.sups[a].s).forEach((i,k)=>{L.sups[i].x=xy[k][0];L.sups[i].y=xy[k][1];});}
+    const bySize={};M.forEach(i=>(bySize[L.sups[i].s]??=[]).push(i));const sizes=Object.keys(bySize).map(Number).sort((a,b)=>b-a);
+    const used=[];const ang=i=>Math.atan2(L.sups[i].y-cy,L.sups[i].x-cx);
+    // vật chứa / vật đỡ: đặt ở lõi (gần tâm) của dải cùng size đầu tiên đủ chỗ
+    sizes.forEach(s0=>{(CONT[s0]||[]).forEach(c=>{if(c.done>=c.n)return;const g=bySize[s0];const need=c.n-c.done;if(!g||g.length<need)return;
+      const o=g.slice().sort((a,b)=>Math.hypot(L.sups[a].x-cx,L.sups[a].y-cy)-Math.hypot(L.sups[b].x-cx,L.sups[b].y-cy)).slice(0,need);setIds(o,c.id);c.done+=need;used.push(c.id);
+      bySize[s0]=g.filter(i=>!o.includes(i));rec.cont=(rec.cont||[]).concat([[c.id,need]]);});});
+    sizes.forEach((s0,bi)=>{const g=bySize[s0];if(!g||!g.length)return;const avail=(POOL[s0]||[]).filter(id=>!used.includes(id)).length;
+      let mode='uni';const bigBand=sizes.filter(z=>bySize[z]&&bySize[z].length).length<=2&&g.length===Math.max(...sizes.map(z=>(bySize[z]||[]).length));
+      if(bigBand&&g.length>=8&&avail>=2){if(/^(grid|squares|checkdisc)$/.test(shape))mode=(ci%2?'checker':'frame');else if(/^(rows|line)$/.test(shape))mode='rows';else if(!L.arch||/^(mandala|spiral|vignette)$/.test(L.arch))mode=(ci%3===1?'uni':'alt');}
+      if(bigBand&&L.arch&&/^(blocks|fields)$/.test(L.arch)&&g.length>=16&&avail>=2)mode='checker';
+      let A=[],B=[];
+      if(mode==='alt'){const o=g.slice().sort((a,b)=>ang(a)-ang(b));o.forEach((i,k)=>(k%2?B:A).push(i));}
+      else if(mode==='checker'){const p=Math.max(.6,Math.min(...g.map(i=>L.sups[i].rm||1))*2);g.forEach(i=>((Math.round(L.sups[i].x/p)+Math.round(L.sups[i].y/p))%2?B:A).push(i));}
+      else if(mode==='frame'){const dd=i=>Math.max(Math.abs(L.sups[i].x-cx),Math.abs(L.sups[i].y-cy));const m=Math.max(...g.map(dd));g.forEach(i=>(dd(i)>m*.62?A:B).push(i));}
+      else if(mode==='rows'){const ys=[...new Set(g.map(i=>Math.round(L.sups[i].y*2)/2))].sort((a,b)=>a-b);g.forEach(i=>(ys.indexOf(Math.round(L.sups[i].y*2)/2)%2?B:A).push(i));}
+      else A=g;
+      const u0=used.length;if(B.length){const two=pickIds(s0,2,prevIds.concat(used));if(two.length<2){A=A.concat(B);B=[];mode='uni';}else{setIds(A,two[0]);setIds(B,two[1]);used.push(two[0],two[1]);}}
+      if(!B.length)take(s0,A,prevIds,used);
+      rec.bands.push({s:s0,mode,ids:[...new Set(used.slice(u0))]});});
+    const multi=rec.bands.length>1;const bm=rec.bands.map(b=>b.mode);
+    rec.type=bm.includes('checker')?'checker':bm.includes('frame')?'frame':bm.includes('rows')?'rows':bm.includes('alt')?'alt':multi?(radial?(rec.bands[0].ids.length&&bySize[sizes[0]].length<=4?'corering':'nest'):'nest'):'uni';
+    rec.ids=[...new Set(used)];REC.push(rec);prevIds=rec.ids;});
+  out.forEach((v,i)=>{if(!v){const s0=L.sups[i].s;const id=(POOL[s0]||[])[0]||((CONT[s0]||[])[0]||{}).id||null;out[i]=id;}});
+  // containers chưa đặt hết (không cụm nào đủ chỗ): đổi nhãn chấm cùng size gần tâm cụm bất kỳ
+  Object.entries(CONT).forEach(([s0,arr])=>arr.forEach(c=>{let need=c.n-c.done;if(need<=0)return;for(let i=0;i<N&&need>0;i++){if(L.sups[i].s==s0&&!arr.some(z=>z.id===out[i])){out[i]=c.id;need--;c.done++;}}}));
+  L._rec=REC;L._sid=out;return out;}
 /* vùng camera nhìn thấy trên mặt đất lúc vào màn (Gameplay Camera Settings.asset): offset (0, 33.5, −20.5), nghiêng 58.5°, FOV dọc 26° (size 1), màn dọc 9:19.5 */
 const CAM={off:[0,33.5,-20.5],pitch:58.5,fov:26,asp:9/19.5};
 function camQuad(){const p=CAM.pitch*Math.PI/180,tv=Math.tan(CAM.fov*Math.PI/360),th=tv*CAM.asp;
@@ -1034,11 +1092,11 @@ function draw(cv,d,full,opt){
   const supCol=dark?['#ececec','#dadada','#c9c9c9','#b9b9b9','#aaaaaa','#9c9c9c','#8f8f8f']:['#7a7a7a','#717171','#686868','#5f5f5f','#575757','#4f4f4f','#474747'];
   const rr=o=>Math.max(full?1.8:1.1,Math.min(FP[o.s]*.42,o.rm||99)*sc);
   // đồ phụ: mờ đi để goal nổi
-  let RRF=0;const F=opt.focus||null,DIM=.16,sid=F&&F.t==='s'?supIds(L,d):null,FH=[];
+  let RRF=0;const F=opt.focus||null,DIM=.16,sid=F&&F.t==='s'?supIds(L,d):null,FH=[];if(F&&F.t==='c')supIds(L,d);
   x.globalAlpha=F?DIM:opt.route?.45:.8;
-  const supDot=(o,fill)=>{if(o.cont){const r=rr(o)*1.05;x.beginPath();x.roundRect(X(o.x)-r,Y(o.y)-r,2*r,2*r,r*.3);x.fillStyle=o.cont==='c'?'#ede9fe':'#e0f2fe';x.fill();x.lineWidth=Math.max(1.2,r*.18);x.strokeStyle=o.cont==='c'?'#7c3aed':'#0369a1';x.stroke();}else{circ(x,X(o.x),Y(o.y),rr(o));x.fillStyle=fill||o.col||supCol[Math.min(6,o.s-1)];x.fill();}};
-  const sidAll=supIds(L,d),order=L.sups.map((o,i)=>i).sort((a,b)=>(L.sups[a].inC?1:0)-(L.sups[b].inC?1:0));
-  order.forEach(i=>{const o=L.sups[i],m=sid&&(sid[i]===F.id||(o.inC&&o.cid===F.id));if(m){FH.push([o.x,o.y,rr(o),o]);return;}const sa=x.globalAlpha;if(o.cont||o.inC)x.globalAlpha=F?DIM:1;supDot(o);x.globalAlpha=sa;});
+  const SC=d.sc||{},useCol=opt.objcol&&full;const sidAll=supIds(L,d);const supDot=(o,fill)=>{if(o.cont){const r=rr(o)*1.05;x.beginPath();x.roundRect(X(o.x)-r,Y(o.y)-r,2*r,2*r,r*.3);x.fillStyle=o.cont==='c'?'#ede9fe':'#e0f2fe';x.fill();x.lineWidth=Math.max(1.2,r*.18);x.strokeStyle=o.cont==='c'?'#7c3aed':'#0369a1';x.stroke();}else{circ(x,X(o.x),Y(o.y),rr(o));const oc=useCol&&SC[sidAll[L.sups.indexOf(o)]];x.fillStyle=fill||oc||o.col||supCol[Math.min(6,o.s-1)];x.fill();if(oc){x.lineWidth=Math.max(.6,rr(o)*.18);x.strokeStyle='rgba(0,0,0,.35)';x.stroke();}}};
+  const order=L.sups.map((o,i)=>i).sort((a,b)=>(L.sups[a].inC?1:0)-(L.sups[b].inC?1:0));
+  order.forEach(i=>{const o=L.sups[i],m=(sid&&(sid[i]===F.id||(o.inC&&o.cid===F.id)))||(F&&F.t==='c'&&o.cl===F.cl);if(m){FH.push([o.x,o.y,rr(o),o]);return;}const sa=x.globalAlpha;if(o.cont||o.inC)x.globalAlpha=F?DIM:1;supDot(o);x.globalAlpha=sa;});
   x.globalAlpha=F?DIM:1;
   L.cores.forEach(o=>{const r=Math.max(3,Math.min(FP[o.s]*.5,L.S*.2)*sc);x.lineWidth=Math.max(1.2,W/320);x.strokeStyle='#5b4fc4';x.fillStyle='rgba(255,255,255,.6)';x.beginPath();x.rect(X(o.x)-r,Y(o.y)-r,2*r,2*r);x.fill();x.stroke();});
   // goal giấu trong vật chứa (Hard+)
@@ -1052,9 +1110,11 @@ function draw(cv,d,full,opt){
   x.globalAlpha=1;
   if(F){
     const ring=(cx,cy,r)=>{circ(x,cx,cy,r+Math.max(3,W/170));x.lineWidth=Math.max(2,W/260);x.strokeStyle='#ff006e';x.stroke();};
+    if(F.t==='c')FH.forEach(([a,b,r,o])=>{if(o.cont)supDot(o);else{circ(x,X(a),Y(b),r);x.fillStyle=(useCol&&SC[sidAll[L.sups.indexOf(o)]])||'#475569';x.fill();}});
+    if(F.t==='c'){const R0=L._rec&&L._rec.find(r=>r.cl===F.cl);if(R0){const rr0=Math.max(...FH.map(h=>Math.hypot(h[0]-R0.cx,h[1]-R0.cy)+h[2]/sc));circ(x,X(R0.cx),Y(R0.cy),rr0*sc+6);x.setLineDash([6,4]);x.lineWidth=2;x.strokeStyle='#ff006e';x.stroke();x.setLineDash([]);}}
     if(F.t==='s')FH.forEach(([a,b,r,o])=>{if(!(o&&o.inC&&o.cid===F.id&&sid[L.sups.indexOf(o)]!==F.id))ring(X(a),Y(b),r);if(o&&o.cont)supDot(o);else{circ(x,X(a),Y(b),r);x.fillStyle=F.c||'#475569';x.fill();x.lineWidth=1;x.strokeStyle='#fff';x.stroke();}});
     if(F.t==='g')L.goals.forEach(o=>{if(!gOn(o))return;const g=d.g[o.gi],r=Math.max(2.4,o.f*sc*(o.big?.5:.46));ring(X(o.x),Y(o.y),r);if(o.big){x.beginPath();x.roundRect(X(o.x)-r,Y(o.y)-r,2*r,2*r,r*.25);}else circ(x,X(o.x),Y(o.y),r);x.fillStyle=g.c;x.fill();x.lineWidth=Math.max(1,r*.3);x.strokeStyle='#fff';x.stroke();});
-    RRF=F.t==='s'?FH.filter(h=>!(h[3]&&h[3].inC&&h[3].cid===F.id&&sid[L.sups.indexOf(h[3])]!==F.id)).length:F.t==='g'?L.goals.filter(gOn).length:L.bombs.filter(b=>!F.bt||F.bt===b.t).length;}
+    RRF=F.t==='c'?FH.length:F.t==='s'?FH.filter(h=>!(h[3]&&h[3].inC&&h[3].cid===F.id&&sid[L.sups.indexOf(h[3])]!==F.id)).length:F.t==='g'?L.goals.filter(gOn).length:L.bombs.filter(b=>!F.bt||F.bt===b.t).length;}
   if(F)x.globalAlpha=DIM;
   if(opt.story&&L.kind==='Kể chuyện'&&L.nz>1&&full&&!opt.route){x.setLineDash([W/90,W/120]);x.strokeStyle=dark?'rgba(255,255,255,.8)':'rgba(20,20,20,.6)';x.lineWidth=Math.max(1.5,W/260);x.beginPath();x.moveTo(X(L.hole.x),Y(L.hole.y));L.cen.forEach(([cx,cy],i)=>i&&x.lineTo(X(cx),Y(cy)));x.stroke();x.setLineDash([]);}
   if(L.hero)star(x,X(L.hero.x),Y(L.hero.y),Math.max(5,W/44));
@@ -1152,7 +1212,7 @@ function paneObj(d){
   const sup=`<div class="card2" id="supc"><h3>Đồ phụ theo size <em>${ssum} object · ${d.arch&&d.arch.cls!=='H'?'theo số dựng (đã điều chỉnh)':'đúng s1–s10 của v26'}</em></h3>${(d.sr||[]).some(o=>o.it.some(it=>it[3]))?'<p class="hint">Vật chứa / vật đỡ đều có đồ: món bên trong lấy từ đồ phụ size 1 của màn (đã tính trong số size 1).</p>':''}<div id="supb">${supBlock(d)}</div></div>`;
   const bombs=`<div class="card2"><h3>Bom <em>${(d.bombs||[]).reduce((a,b)=>a+b.n,0)||'Không'} quả</em></h3>${(d.bombs||[]).length?`<div class="bl">${d.bombs.map(b=>`<div class="bi fk${FOCUS&&FOCUS.t==='b'&&FOCUS.bt===b.t?' sel':''}" role="button" tabindex="0" data-f="b|${b.t}" title="Bấm để xem vị trí bom trên map"><div class="bx">${XSVG}<em>${b.t.toLowerCase()}</em></div><div><b>${b.n}× ${BNAME[b.t]} · nguy hiểm từ size ${b.k}</b><span>${b.inside?'Trong cụm':'Ở khe nền'}${b.g?` · cạnh cụm G${b.g}`:''} · xuất hiện ở ${b.a}–${b.b}% tiến trình${b.away?` · tránh G${b.away}`:''}</span></div></div>`).join('')}</div>`:'<p>Màn nghỉ, không có bom.</p>'}</div>`;
   return goal+sup+bombs;}
-function focusName(d,F){if(!F)return'';if(F.t==='g'){const g=d.g[F.gi];return `G${F.gi+1} · ${g.r||g.id}`;}if(F.t==='s')return `${shortId(F.id)} (s${F.s})`;return BNAME[F.bt]||'Bom';}
+function focusName(d,F){if(!F)return'';if(F.t==='c')return `Cụm ${F.k}`;if(F.t==='g'){const g=d.g[F.gi];return `G${F.gi+1} · ${g.r||g.id}`;}if(F.t==='s')return `${shortId(F.id)} (s${F.s})`;return BNAME[F.bt]||'Bom';}
 function setFocus(F){FOCUS=F;drawBig();document.querySelectorAll('#p_obj .fk').forEach(e=>{const [t,a]=e.dataset.f.split('|');e.classList.toggle('sel',!!F&&F.t===t&&(t==='g'?+a===F.gi:t==='s'?a===F.id:a===F.bt));});}
 function paneSto(d){
   return `<div class="pban" style="background:${PCOL[d.pil]||'#555'}"><span>Target pillar (LD Brief)</span><b>${PICO[d.pil]||''} ${esc(d.pil)}</b><span>${esc(PWHY(d))}</span></div>
@@ -1161,15 +1221,21 @@ function paneSto(d){
   <div class="card2 sigc"><h3>Cụm đặc biệt</h3><p>${esc(d.sig)}</p></div>
   <div class="card2"><h3>Đường đi của hố <em>${d.z.length} khu</em></h3><ol class="steps">${d.z.map((z,i)=>`<li><b>${i+1}</b>${esc(z)}</li>`).join('')}</ol></div>
   <div class="card2"><h3>Fun factor</h3><p>${esc(d.fun)}</p></div>`;}
+function clusterCard(d){const L=makeLayout(d);supIds(L,d);const R=(L._rec||[]).filter(r=>r.n>=3);if(!R.length)return '';const sid=L._sid;
+  const cnt={};R.forEach(r=>cnt[r.type]=(cnt[r.type]||0)+1);
+  const row=(r,k)=>{const m={};L.sups.forEach((o,i)=>{if(o.cl===r.cl&&!o.inC){const id=sid[i];if(id)m[id]=(m[id]||0)+1;}});
+    const ids=Object.entries(m).sort((a,b)=>b[1]-a[1]);const nbz=new Set(L.sups.filter(o=>o.cl===r.cl&&!o.inC).map(o=>o.s)).size;let why={nest:'vòng trong / ngoài hai món khác nhau, to ở tâm, nhỏ ra ngoài',alt:'hai món cùng size xen nhau trên vòng',checker:'hai món xen ô như bàn cờ',frame:'món A làm khung ngoài, món B làm lõi',rows:'mỗi hàng một món, hai món xen hàng',uni:'cả cụm một món, xếp đều',start:'mỗi màu vòng mở màn là một món',corering:'món to ở tâm, vòng món nhỏ bao quanh'}[r.type];if(r.type==='uni'&&ids.length>1)why=`${nbz} cỡ, mỗi cỡ một món; trong cùng cỡ xếp đều`;else if(r.type==='nest')why=`${nbz} lớp theo cỡ, mỗi lớp một món — to ở tâm, nhỏ ra ngoài`;if(r.cont)why+=' · vật chứa nằm ở lõi, có đồ bên trong';
+    return `<button type="button" class="clr" data-cl="${r.cl}"><span class="cn">${k+1}</span><span class="ct"><b>${PAT_VN[r.type]}</b> · ${esc(SHAPE_VN[r.shape]||ARCHN[r.shape]||r.shape||'cụm')} · ${ids.reduce((t,x)=>t+x[1],0)} món<small>${why}</small></span><span class="ci">${ids.map(([id,n])=>`<span title="${esc(id)}">${imgTag(id,'#cbd5e1',id)}<em>×${n}</em></span>`).join('')}</span></button>`;};
+  return `<div class="card2" id="clc"><h3>Cụm đồ phụ <em>${R.length} cụm · ${Object.entries(cnt).sort((a,b)=>b[1]-a[1]).map(([t,n])=>`${n} ${PAT_VN[t].toLowerCase()}`).join(' · ')}</em></h3><p class="hint">Mỗi cụm có kiểu xếp riêng, cụm kề nhau không lặp món. Bấm một cụm để xem trên map (bật "Màu object" để thấy màu thật).</p><div class="cll">${R.map(row).join('')}</div></div>`;}
 function paneLay(d){
-  return (d.vms!=null?`<div class="card2"><h3>Độ khác biệt <em>giống nhất: L${d.vwho||'—'} · ${Math.round((d.vms||0)*100)}%</em></h3><p>${d.vtxt?'Biến thể đã áp để không trùng màn trước: '+esc(d.vtxt)+'.':'Giữ nguyên bố cục gốc (đã khác các màn trước).'} Ngưỡng: không màn nào giống màn trước ≥ 80% (so hình đất, mật độ đồ, vị trí goal, hướng nét và khung bố cục).</p></div>`:'')+(d.arch?`<div class="card2" style="border-color:#0f172a"><h3>Layout lớn <em>◆ ${esc(ARCHN[d.arch.arch])}${d.arch.hollow?' · trống giữa':''}</em></h3><p>${esc(d.arch.desc)}</p><p style="margin-top:8px;font-size:13px;color:#475569">${esc(d.arch.adjnote)}</p></div>`:'')+`<div class="card2"><h3>Mở màn</h3><dl class="kv2"><dt>Điểm xuất phát</dt><dd><b>${esc(d.arch?d.arch.start:d.startpos)}</b></dd><dt>Pattern quanh hố</dt><dd>${esc(d.arch?d.arch.spat:d.spat)}</dd><dt>Camera</dt><dd>${esc(d.cam)}</dd></dl></div>
+  return clusterCard(d)+(d.vms!=null?`<div class="card2"><h3>Độ khác biệt <em>giống nhất: L${d.vwho||'—'} · ${Math.round((d.vms||0)*100)}%</em></h3><p>${d.vtxt?'Biến thể đã áp để không trùng màn trước: '+esc(d.vtxt)+'.':'Giữ nguyên bố cục gốc (đã khác các màn trước).'} Ngưỡng: không màn nào giống màn trước ≥ 80% (so hình đất, mật độ đồ, vị trí goal, hướng nét và khung bố cục).</p></div>`:'')+(d.arch?`<div class="card2" style="border-color:#0f172a"><h3>Layout lớn <em>◆ ${esc(ARCHN[d.arch.arch])}${d.arch.hollow?' · trống giữa':''}</em></h3><p>${esc(d.arch.desc)}</p><p style="margin-top:8px;font-size:13px;color:#475569">${esc(d.arch.adjnote)}</p></div>`:'')+`<div class="card2"><h3>Mở màn</h3><dl class="kv2"><dt>Điểm xuất phát</dt><dd><b>${esc(d.arch?d.arch.start:d.startpos)}</b></dd><dt>Pattern quanh hố</dt><dd>${esc(d.arch?d.arch.spat:d.spat)}</dd><dt>Camera</dt><dd>${esc(d.cam)}</dd></dl></div>
   <div class="card2"><h3>Goal</h3><dl class="kv2"><dt>Rải theo cụm</dt><dd>${esc(d.gdist)}</dd><dt>Giấu / lồng</dt><dd>${esc(d.hide)}</dd></dl></div>
   <div class="card2"><h3>Vật chứa / đỡ</h3><p>${esc(d.cont)}</p></div>
   <div class="card2"><h3>Bom (vị trí theo v26)</h3><p>${esc(d.bplan)}</p></div>`;}
 function paneLd(d){
   return `<div class="lgrid">${MORE.map(([l,k])=>`<section><h4>${l}</h4><p>${esc(d[k])}</p></section>`).join('')}</div>
   <div class="card2"><h3>Kiểm tra & đối chiếu Brief</h3><div class="lgrid">${CHK.map(([l,k])=>`<section><h4>${l}</h4><p class="${d[k]!=='OK'&&k!=='bb'&&k!=='bt'&&k!=='stt'?'warn':''}">${esc(d[k])}</p></section>`).join('')}</div></div>`;}
-function drawBig(){const d=D[cur],on=$('rt').checked,out={},R=draw($('big'),d,true,{route:on,noLabel:true,focus:FOCUS,cam:$('camv').checked,story:$('stv').checked,out});
+function drawBig(){const d=D[cur],on=$('rt').checked,out={},R=draw($('big'),d,true,{route:on,noLabel:true,focus:FOCUS,cam:$('camv').checked,story:$('stv').checked,objcol:$('objc').checked,out});
   const fb=$('fbar');fb.classList.toggle('on',!!FOCUS);fb.innerHTML=FOCUS?`<span>Đang xem: <b>${esc(focusName(d,FOCUS))}</b> · ${out.focusN} vị trí trên map${FOCUS.t==='s'?' (vị trí dự kiến theo layout)':''}</span><button type="button" id="fclr">Hiện tất cả</button>`:'';const s=$('rsum');s.classList.toggle('on',on);s.innerHTML=on&&R?routeSum(d,R):'';}
 function open(i){
   cur=i;const d=D[i];FOCUS=null;
@@ -1262,11 +1328,13 @@ $('dx').addEventListener('click',()=>$('dlg').close());
 $('rt').addEventListener('change',()=>{if(cur>=0)drawBig();});
 $('camv').addEventListener('change',()=>{if(cur>=0)drawBig();});
 $('stv').addEventListener('change',()=>{if(cur>=0)drawBig();});
+$('objc').addEventListener('change',()=>{if(cur>=0)drawBig();});
 $('fbar').addEventListener('click',e=>{if(e.target.closest('#fclr'))setFocus(null);});
 function pickFocus(el){const d=D[cur],[t,a,b]=el.dataset.f.split('|');let F=t==='g'?{t,gi:+a}:t==='s'?{t,id:a,s:+b,c:'#334155'}:{t,bt:a};
   const same=FOCUS&&FOCUS.t===F.t&&(t==='g'?FOCUS.gi===F.gi:t==='s'?FOCUS.id===F.id:FOCUS.bt===F.bt);setFocus(same?null:F);
   if(!same&&innerWidth<=860)$('big').scrollIntoView({behavior:'smooth',block:'center'});}
 $('p_obj').addEventListener('click',e=>{const el=e.target.closest('.fk');if(el)pickFocus(el);});
+$('p_lay').addEventListener('click',e=>{const b=e.target.closest('.clr');if(!b)return;const same=FOCUS&&FOCUS.t==='c'&&FOCUS.cl===b.dataset.cl;setFocus(same?null:{t:'c',cl:b.dataset.cl,k:+b.querySelector('.cn').textContent});document.querySelectorAll('#p_lay .clr').forEach(x=>x.classList.toggle('sel',!same&&x===b));if(!same&&innerWidth<=860)$('big').scrollIntoView({behavior:'smooth',block:'center'});});
 $('p_obj').addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches('.bi.fk')){e.preventDefault();pickFocus(e.target);}});
 document.querySelectorAll('#tabs button').forEach(b=>b.addEventListener('click',()=>tab(b.dataset.p)));
 $('pv').addEventListener('click',()=>step(-1));

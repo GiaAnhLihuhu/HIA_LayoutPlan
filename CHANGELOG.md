@@ -2,6 +2,26 @@
 
 Trang xem kế hoạch level L61–300 của Hunt It All (Hole Em All). Số lượng goal, size goal, support s1–s10, timer, bom và growth luôn bám **plan v26**.
 
+## [1.4.0] — 2026-12-24
+### Thẻ chi tiết màn (làm lại)
+- Header gọn: ô số màn theo màu độ khó, tên màn, các nhãn ngắn (độ khó, pillar, timer, số object, kiểu, map); nút trước / sau / đóng dạng biểu tượng.
+- Thông tin chia 4 tab thay vì một cột dài: **Goal & đồ phụ**, **Câu chuyện**, **Bố trí & bom**, **Chi tiết LD**.
+- Sơ đồ đứng yên bên trái khi cuộn nội dung bên phải.
+### Đường đi tối ưu
+- Thay ô tick bằng công tắc có biểu tượng, nằm ngay trên sơ đồ.
+- Khi bật: hiện khung tóm tắt dưới sơ đồ gồm thời gian ước tính / timer, thanh % thời gian, size hố cuối, đã ăn hết goal chưa. Chữ không còn đè lên sơ đồ.
+### Ảnh object (lấy từ Object Catalog)
+- Goal card hiện ảnh từng goal theo thứ tự G1 → G4, kèm số lượng, size và vai trò.
+- Đồ phụ hiện theo từng size s1–s10: ảnh, số lượng, tên; đánh dấu vật chứa / mặt đỡ.
+- Thẻ ngoài trang chính cũng có ảnh goal nhỏ.
+- Ảnh nằm trong thư mục `img/` (1306 ảnh webp 96 px, ~3,5 MB), tải khi cần.
+### Đồ phụ gán ID thật
+- Mỗi size của v26 được gán 1–3 object thật, tổng đúng số lượng v26 ở 240/240 màn.
+- Thứ tự ưu tiên: đồ lấp đã ghi trong plan → theme chính → theme mượn → bộ chung. 94% lượt thuộc theme chính hoặc theme mượn.
+- Điều kiện: đúng size tag, ăn được ở size đó theo chiều dài thật, không thuộc bộ mùa lễ, không trùng goal, màu khác goal.
+- Vật chứa / mặt đỡ trong plan được giữ nguyên số lượng.
+- CSV plan thêm cột "Đồ phụ theo size (ID × số lượng)" (53 cột).
+
 ## [1.3.0] — 2026-12-24
 ### Chuyển sang GitHub Pages
 - Trang chạy tĩnh từ thư mục repo `HIA_LayoutPlan` (`index.html` + `data.json`), không cần build.

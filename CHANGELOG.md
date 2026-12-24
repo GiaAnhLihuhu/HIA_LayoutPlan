@@ -2,6 +2,39 @@
 
 Trang xem kế hoạch level L61–300 của Hunt It All (Hole Em All). Số lượng goal, size goal, support s1–s10, timer, bom và growth luôn bám **plan v26**.
 
+## [1.6.0] — 2026-12-24
+### Đất và đường đi đúng như Unity
+- Đã đọc `GroundGenerator.cs`, `LevelBehavior.cs`, `PlayerBehavior.cs` trong project. Đất tính giống hệt game:
+  - lưới 16 u, nới 20 u quanh object;
+  - một điểm là đất nếu cách object gần nhất ≤ 16 u; bom và điểm xuất phát cũng tính;
+  - các đảo được nối bằng đường BFS.
+- Vẽ đất theo tile dual-grid: một góc đất là góc bo lồi, hai góc là cạnh thẳng, ba góc là góc lõm. Áp cho cả layout mặc định (trước đây vẽ theo ô cụm).
+- **Hố không đi qua biển:** tile mép đất có collider tường lớp `PlayerWall`, và `PlayerBehavior` đẩy hố lùi lại. Đường đi tối ưu giờ tìm đường trên lưới đất (Dijkstra, 8 hướng), không còn nối thẳng băng qua biển.
+- Tường và rào được tính là prop (sinh đất). Rào ruộng có chừa cổng phía đường.
+- Sân đường mòn xếp thành 3 cột cho kín, không còn hồ trong sân.
+### Không để layout giống nhau
+- Chỉ số giống nhau giữa hai màn = 55% phần nhìn + 45% khung bố cục. Có so cả bản lật trái–phải.
+  - Phần nhìn gồm hình đất, mật độ đồ, vị trí goal và hướng nét, trên lưới 40×40.
+  - Khung bố cục gồm kiểu, chế độ và góc xoay; với layout mặc định là viền map và góc xoay.
+- Lọc lần lượt L61 → L300: màn trước giữ nguyên; màn sau giống ≥ 80% thì thử biến thể, chọn cái ít giống nhất mà vẫn không hồ, không tách đảo, đường đi ≤ 95% timer. Hết biến thể thì đổi sang kiểu layout khác.
+- Biến thể mới:
+  - mandala 4 tâm / 3 tâm / hình quạt, vòng vuông / lục giác / bát giác;
+  - xoắn đôi, xoắn vuông, 3–4 nhánh;
+  - tam giác ngôi sao 6 cánh;
+  - sọc toả tia;
+  - khối / ô / ruộng xếp so le;
+  - xoay 30–135°, giãn ngang ×1,3;
+  - layout mặc định đổi viền, xếp lại cụm, xoay 45° / 90°.
+- Kết quả: 120 màn đổi biến thể. Giống nhất giữa hai màn bất kỳ 80%, trung vị 71%.
+- Thẻ chi tiết có mục "Độ khác biệt": màn giống nhất, tỷ lệ phần trăm và biến thể đã áp. CSV thêm cột "Biến thể chống trùng" (59 cột).
+### Layout lớn sau khi lọc
+- 96 màn, gồm: Ruộng rào (19), Khối dày (13), Tam giác lớn (11), Sọc dài (10), Đảo vành trống giữa (10), Biểu tượng khổng lồ (9), Ô khung trưng bày (8), Xoắn ốc (7), Mandala vòng tròn (6), Đường mòn dẫn vào sân (3).
+- 21 map trống giữa: 88, 102, 143, 150, 182, 203, 218, 229, 232, 234, 242, 244, 245, 257, 259, 266, 282, 283, 285, 286, 288.
+- L263 và L293 giữ layout mặc định, vì các kiểu lớn làm 2 màn này vượt timer.
+### Kiểm tra (240 màn)
+- Không màn nào có đường đi trên đất vượt 95% timer (trung bình 57%, cao nhất 94%).
+- Không hồ ngoài ý muốn, không tách đảo. Các màn kiểu mới đặt đủ đúng số object.
+
 ## [1.5.0] — 2026-12-24
 ### Layout lớn / độc lạ (98 màn)
 - Thêm 10 kiểu layout rút từ ảnh mẫu: Sọc dài (13), Ruộng rào (12), Khối dày (11), Ô khung trưng bày (11), Mandala vòng tròn (11), Tam giác lớn (10), Đảo vành trống giữa (10), Xoắn ốc (7), Biểu tượng khổng lồ (7), Đường mòn dẫn vào sân (6).

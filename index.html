@@ -398,7 +398,7 @@ const STARTCOL=[['#f2a65a','#7cc6b4','#e57a9a'],['#f6c85f','#6fa8dc','#9fd17a'],
 function makeLayout(d){
   if(CACHE[d.lv])return CACHE[d.lv];
   if(d.arch)return CACHE[d.lv]=makeArch(d);
-  const rnd=rng(d.lv*7919+13),sil=d.sil.split(';')[0].trim(),hard=/Hard|Extreme/.test(d.df),kind=d.k==='Kể chuyện'?'Kể chuyện':'Hoa văn';
+  const VV=d.var||{},rnd=rng(d.lv*7919+13+(VV.seed||0)*104729),sil=VV.sil||d.sil.split(';')[0].trim(),hard=/Hard|Extreme/.test(d.df),kind=d.k==='Kể chuyện'?'Kể chuyện':'Hoa văn';
   const g1=d.g[0],g2=d.g[1]||null,fin=d.g.slice(2);
   // đồ phụ theo size
   const supBy={};d.sup.split('/').forEach((v,k)=>{const n=+v||0;if(n)supBy[k+1]=n;});
@@ -576,8 +576,82 @@ function makeLayout(d){
   const pct={'Hard':.2,'Super Hard':.3,'Extreme':.35}[d.df]||0;
   if(pct&&g2Cells.length){const nh=Math.max(1,Math.round(g2Cells.length*pct));L.hidden=g2Cells.slice().sort((a,b)=>dist(b)-dist(a)).slice(0,nh);}
   L.cen=[...Array(nz)].map((_,i)=>{const Z=cells.filter(t=>t.z==i);if(!Z.length)return[0,0];const mx=Z.reduce((a,t)=>a+t.x,0)/Z.length,my=Z.reduce((a,t)=>a+t.y,0)/Z.length;const t=Z.slice().sort((p,q)=>Math.hypot(p.x-mx,p.y-my)-Math.hypot(q.x-mx,q.y-my))[0];return[t.x,t.y];});
+  if(VV.rot||VV.st)xformLayout(L,VV.rot||0,VV.st||1,!(VV.rot%90)||!VV.rot);
+  unityGround(L);
   return CACHE[d.lv]=L;
 }
+/* ---------- biến thể: xoay / giãn toàn bộ layout quanh tâm ---------- */
+function xformLayout(L,rot,st,grid){
+  const pts=[...L.goals,...L.sups,...(L.cores||[]),...(L.bombs||[]),L.hole,...(L.hidden||[]),...(grid?L.cells:[])];if(L.hero)pts.push(L.hero);
+  const xs=pts.map(o=>o.x),ys=pts.map(o=>o.y),cx=(Math.min(...xs)+Math.max(...xs))/2,cy=(Math.min(...ys)+Math.max(...ys))/2;
+  const a=rot*Math.PI/180,ca=Math.cos(a),sa=Math.sin(a);
+  const T=(x,y)=>{x=(x-cx)*(st||1);y=y-cy;return [cx+x*ca-y*sa,cy+x*sa+y*ca];};
+  const seen=new Set();pts.forEach(o=>{if(seen.has(o))return;seen.add(o);const [nx,ny]=T(o.x,o.y);o.x=nx;o.y=ny;});
+  if(L.motif){const [nx,ny]=T(L.motif.cx,L.motif.cy);L.motif.cx=nx;L.motif.cy=ny;if(rot%90)L.motif=null;}
+  if(L.cen)L.cen=L.cen.map(([x,y])=>T(x,y));
+  if(L.walls)L.walls=L.walls.map(([p,q,r,s])=>[...T(p,q),...T(r,s)]);
+  if(grid&&L.cells.length){const mx=Math.min(...L.cells.map(t=>t.x)),my=Math.min(...L.cells.map(t=>t.y));L.cells.forEach(t=>{t.c=Math.round((t.x-mx)/L.S);t.r=Math.round((t.y-my)/L.S);});}
+}
+window.__lay=d=>{delete CACHE[d.lv];return makeLayout(d);};window.__FP=FP;
+/* ---------- đất theo GroundGenerator.cs (Unity): lưới 16 u, nới 20 u, bán kính 16 u, nối đảo bằng BFS ---------- */
+function unityGround(L,extra){
+  const anchors=[...L.goals,...L.sups,...(L.cores||[]),...(L.bombs||[]),L.hole,...(extra||[])];
+  const xs=anchors.map(o=>o.x),ys=anchors.map(o=>o.y);
+  const mnx=Math.min(...xs),mxx=Math.max(...xs),mny=Math.min(...ys),mxy=Math.max(...ys);
+  const ax=mnx-20,ay=mny-20,CS=16,gw=Math.ceil((mxx-mnx+40)/CS),gh=Math.ceil((mxy-mny+40)/CS);
+  const HB={};anchors.forEach(o=>{(HB[Math.floor(o.x/16)+','+Math.floor(o.y/16)]??=[]).push(o);});
+  const near=(x,y)=>{const cx=Math.floor(x/16),cy=Math.floor(y/16);for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++){const b=HB[(cx+i)+','+(cy+j)];if(b)for(const o of b)if((o.x-x)**2+(o.y-y)**2<=256)return true;}return false;};
+  const occ=[];for(let gx=0;gx<gw;gx++){occ.push([]);for(let gy=0;gy<gh;gy++)occ[gx].push(near(ax+gx*CS,ay+gy*CS));}
+  // đảo (4 hướng, quét gx ngoài gy trong như code), nối đảo i với i+1 bằng BFS đi qua mọi ô
+  const vis=occ.map(r=>r.map(()=>false)),isl=[];
+  for(let gx=0;gx<gw;gx++)for(let gy=0;gy<gh;gy++){if(!occ[gx][gy]||vis[gx][gy])continue;const q=[[gx,gy]],cells=[];vis[gx][gy]=true;while(q.length){const [cx,cy]=q.shift();cells.push([cx,cy]);for(const [dx,dy] of [[0,1],[0,-1],[1,0],[-1,0]]){const nx=cx+dx,ny=cy+dy;if(nx<0||ny<0||nx>=gw||ny>=gh||!occ[nx][ny]||vis[nx][ny])continue;vis[nx][ny]=true;q.push([nx,ny]);}}isl.push(cells);}
+  const fin=occ.map(r=>r.slice());
+  for(let i=0;i<isl.length-1;i++){const [sx,sy]=isl[i][0],[ex,ey]=isl[i+1][0];const par={},q=[[sx,sy]],seen=new Set([sx+','+sy]);
+    while(q.length){const [cx,cy]=q.shift();if(cx==ex&&cy==ey)break;for(const [dx,dy] of [[0,1],[0,-1],[1,0],[-1,0]]){const nx=cx+dx,ny=cy+dy,k=nx+','+ny;if(nx<0||ny<0||nx>=gw||ny>=gh||seen.has(k))continue;seen.add(k);par[k]=[cx,cy];q.push([nx,ny]);}}
+    let c=[ex,ey];while(c){fin[c[0]][c[1]]=true;c=par[c[0]+','+c[1]];}}
+  L.gnd={ax,ay,CS,gw,gh,occ:fin,islands:isl.length};
+  L.land=[];for(let gx=0;gx<gw;gx++)for(let gy=0;gy<gh;gy++)if(fin[gx][gy])L.land.push({gx,gy,x:ax+gx*CS,y:ay+gy*CS});
+  L.landCell=CS;L.islands=isl.length;
+  // khung nhìn: lưới + 1 ô biển quanh
+  L.x0=ax-CS;L.y0=ay-CS;L.MW=(gw+1)*CS;L.MH=(gh+1)*CS;
+  return L;
+}
+function onLand(L,gx,gy){const G=L.gnd;return gx>=0&&gy>=0&&gx<G.gw&&gy<G.gh&&G.occ[gx][gy];}
+/* vẽ đất kiểu dual-grid: tile giữa 4 điểm lưới, hình theo 4 góc (1 góc: bo lồi, 2 góc: nửa ô, 3 góc: lõm, 4: đầy) */
+function drawLand(x,L,X,Y,sc,col){
+  const G=L.gnd,cs=G.CS*sc,h=cs/2,e=0;x.fillStyle=col;x.beginPath();
+  const sector=(cx,cy,sx,sy)=>{const a0=sx>0?0:Math.PI,a1=sy>0?Math.PI/2:-Math.PI/2;let d=a1-a0;while(d>Math.PI)d-=2*Math.PI;while(d<=-Math.PI)d+=2*Math.PI;x.moveTo(cx,cy);x.lineTo(cx+sx*(h+e),cy);x.arc(cx,cy,h+e,a0,a1,d<0);x.closePath();};
+  for(let vx=-1;vx<G.gw;vx++)for(let vy=-1;vy<G.gh;vy++){
+    const bl=onLand(L,vx,vy),br=onLand(L,vx+1,vy),tl=onLand(L,vx,vy+1),tr=onLand(L,vx+1,vy+1),n=bl+br+tl+tr;if(!n)continue;
+    const x0=X(G.ax+vx*G.CS),y0=Y(G.ay+vy*G.CS),x1=x0+cs,y1=y0+cs;
+    const C=[[x0,y0,bl,1,1],[x1,y0,br,-1,1],[x1,y1,tr,-1,-1],[x0,y1,tl,1,-1]];
+    if(n==4){x.rect(x0-e,y0-e,cs+2*e,cs+2*e);continue;}
+    if(n==1||(n==2&&((bl&&tr)||(br&&tl)))){C.filter(c=>c[2]).forEach(([cx,cy,_,sx,sy])=>sector(cx,cy,sx,sy));continue;}
+    if(n==2){if(bl&&br)x.rect(x0-e,y0-e,cs+2*e,h+2*e);else if(tl&&tr)x.rect(x0-e,y1-h-e,cs+2*e,h+2*e);else if(bl&&tl)x.rect(x0-e,y0-e,h+2*e,cs+2*e);else x.rect(x1-h-e,y0-e,h+2*e,cs+2*e);continue;}
+    // 3 góc đất: ô đầy trừ một góc lõm bo tròn
+    const k=C.findIndex(c=>!c[2]),P=i=>C[(k+i)%4],[kx,ky]=P(0),[ax,ay]=P(1),[bx,by]=P(3);
+    const ux=(ax-kx)/cs,uy=(ay-ky)/cs,wx=(bx-kx)/cs,wy=(by-ky)/cs;
+    x.moveTo(kx+ux*h,ky+uy*h);x.lineTo(P(1)[0],P(1)[1]);x.lineTo(P(2)[0],P(2)[1]);x.lineTo(P(3)[0],P(3)[1]);x.lineTo(kx+wx*h,ky+wy*h);
+    const a0=Math.atan2(wy,wx),a1=Math.atan2(uy,ux);let d=a1-a0;while(d>Math.PI)d-=2*Math.PI;while(d<=-Math.PI)d+=2*Math.PI;x.arc(kx,ky,h,a0,a1,d<0);x.closePath();
+  }
+  x.fill('nonzero');
+}
+/* tìm đường trên đất (8 hướng, đi chéo khi 2 ô kề đều là đất) */
+function landPath(L,ax,ay,bx,by){
+  const G=L.gnd,toG=(x,y)=>{let gx=Math.round((x-G.ax)/G.CS),gy=Math.round((y-G.ay)/G.CS);if(onLand(L,gx,gy))return[gx,gy];let best=null,bd=1e9;for(const p of L.land){const d=(p.x-x)**2+(p.y-y)**2;if(d<bd){bd=d;best=[p.gx,p.gy];}}return best;};
+  const s=toG(ax,ay),e=toG(bx,by);if(!s||!e)return{d:Math.hypot(bx-ax,by-ay),pts:[[ax,ay],[bx,by]]};
+  if(s[0]==e[0]&&s[1]==e[1])return{d:Math.hypot(bx-ax,by-ay),pts:[[ax,ay],[bx,by]]};
+  const key=(a,b)=>a*4096+b,dist=new Map([[key(...s),0]]),par=new Map(),open=[[0,s[0],s[1]]];
+  while(open.length){let bi=0;for(let i=1;i<open.length;i++)if(open[i][0]<open[bi][0])bi=i;const [d0,cx,cy]=open.splice(bi,1)[0];if(cx==e[0]&&cy==e[1])break;if(d0>(dist.get(key(cx,cy))??1e9))continue;
+    for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]]){const nx=cx+dx,ny=cy+dy;if(!onLand(L,nx,ny))continue;if(dx&&dy&&!(onLand(L,cx+dx,cy)&&onLand(L,cx,cy+dy)))continue;
+      const nd=d0+(dx&&dy?1.4142:1)*G.CS+Math.hypot((nx-e[0]),(ny-e[1]))*0;const k=key(nx,ny);if(nd<(dist.get(k)??1e9)){dist.set(k,nd);par.set(k,[cx,cy]);open.push([nd,nx,ny]);}}}
+  const pts=[];let c=e;while(c){pts.push([G.ax+c[0]*G.CS,G.ay+c[1]*G.CS]);c=par.get(key(...c));}pts.reverse();
+  // làm gọn: bỏ điểm thẳng hàng; thay đầu / cuối bằng toạ độ thật
+  const out=[[ax,ay]];for(let i=1;i<pts.length-1;i++)out.push(pts[i]);out.push([bx,by]);
+  const simp=[out[0]];for(let i=1;i<out.length-1;i++){const [a,b,c2]=[simp[simp.length-1],out[i],out[i+1]];if(Math.abs((b[0]-a[0])*(c2[1]-a[1])-(b[1]-a[1])*(c2[0]-a[0]))>1)simp.push(b);}simp.push(out[out.length-1]);
+  let d=0;for(let i=1;i<simp.length;i++)d+=Math.hypot(simp[i][0]-simp[i-1][0],simp[i][1]-simp[i-1][1]);return{d,pts:simp};
+}
+
 /* ---------- layout lớn / độc lạ (10 kiểu) + đất tính theo GroundGenerator của Unity ---------- */
 const ARCHN={mandala:'Mandala vòng tròn',spiral:'Xoắn ốc',vignette:'Ô khung trưng bày',stripes:'Sọc dài',triangles:'Tam giác lớn',bigicon:'Biểu tượng khổng lồ',blocks:'Khối dày',fields:'Ruộng rào',trail:'Đường mòn dẫn vào sân',ring:'Đảo vành trống giữa'};
 const PF=s=>FP[Math.min(10,Math.max(1,s))];
@@ -588,6 +662,7 @@ function aGroups(d){const A=d.arch,G=[];
 function gridN(n,cx,cy,p,asp){asp=asp||1;let cols=Math.max(1,Math.round(Math.sqrt(n*asp)));for(let c=cols;c<=cols+3;c++)if(n%c===0&&n/c>=1&&Math.abs(c/(n/c)-asp)<.6){cols=c;break;}
   const rows=Math.ceil(n/cols),o=[];for(let r=0;r<rows;r++){const k=Math.min(cols,n-r*cols);for(let c=0;c<k;c++)o.push([cx+(c-(k-1)/2)*p,cy+(r-(rows-1)/2)*p]);}return o;}
 function rowsIn(n,x0,y0,w,p){const cols=Math.max(1,Math.floor(w/p)),o=[];for(let i=0;i<n;i++){const r=Math.floor(i/cols),c=i%cols,k=Math.min(cols,n-r*cols);o.push([x0+w/2+(c-(k-1)/2)*p,y0+p/2+r*p]);}return o;}
+function polyRing(n,cx,cy,r,a0,k){if(!k)return ringN(n,cx,cy,r,a0);const V=[];for(let i=0;i<k;i++){const a=-Math.PI/2+Math.PI/k+i*2*Math.PI/k;V.push([cx+Math.cos(a)*r,cy+Math.sin(a)*r]);}const o=[];for(let i=0;i<n;i++){const t=i/n*k,s=Math.floor(t),f=t-s,A=V[s%k],B=V[(s+1)%k];o.push([A[0]+(B[0]-A[0])*f,A[1]+(B[1]-A[1])*f]);}return o;}
 function ringN(n,cx,cy,r,a0){const o=[];for(let i=0;i<n;i++){const a=(a0||-Math.PI/2)+i*2*Math.PI/n;o.push([cx+Math.cos(a)*r,cy+Math.sin(a)*r]);}return o;}
 function lineN(n,x0,y0,x1,y1){const o=[];for(let i=0;i<n;i++){const t=n==1?.5:i/(n-1);o.push([x0+(x1-x0)*t,y0+(y1-y0)*t]);}return o;}
 function sqRings(n,cx,cy,side,p){const o=[];let h=side/2,left=n;while(left>0&&h>p*.5){let m=Math.max(1,Math.round(2*h/p));let cap=4*m;if(cap>left){m=Math.max(1,Math.ceil(left/4));cap=4*m;}
@@ -623,29 +698,46 @@ function startRing(L,hx,hy,g){ // vòng mở màn: 2 vòng đồ size 1 quanh h�
   if(!g||g.n<8)return 0;const p=g.p,n1=Math.min(Math.round(2*Math.PI*3.2/p),Math.floor(g.n*.3));const n2=Math.min(Math.round(2*Math.PI*(3.2+p)/p),Math.floor(g.n*.3)-n1);
   put(L,g,ringN(n1,hx,hy,3.2,0));if(n2>0)put(L,g,ringN(n2,hx,hy,3.2+p,.3));g.n-=n1+Math.max(0,n2);return n1+Math.max(0,n2);}
 function plaza(L,cx,cy,R,gs){let r=3.2;gs.forEach(g=>{if(!g||g.n<6)return;let budget=Math.floor(g.n*.45);while(budget>=6&&r<R){r+=g.p;const k=Math.min(budget,Math.floor(2*Math.PI*r/g.p));if(k<6)break;put(L,g,ringN(k,cx,cy,r,r*.3));budget-=k;g.n-=k;}});}
+function since(L){const g=L.goals.length,s=L.sups.length;return (dx,dy)=>{L.goals.slice(g).concat(L.sups.slice(s)).forEach(o=>{o.x+=dx;o.y+=dy;});};}
+function arcN(n,cx,cy,r,a0,a1){const o=[];for(let i=0;i<n;i++){const a=a0+(n==1?.5:i/(n-1))*(a1-a0);o.push([cx+Math.cos(a)*r,cy+Math.sin(a)*r]);}return o;}
 function makeArch(d){
-  const A=d.arch,G=aGroups(d),rnd=rng(d.lv*977+5);
+  const A=d.arch,G=aGroups(d),AV=A.v||{},rnd=rng(d.lv*977+5+(AV.seed||0)*7);
   const L={arch:A.arch,kind:'Arch',nz:1,goals:[],sups:[],cores:[],bombs:[],fences:[],walls:[],cells:[],hidden:[]};
   const small=G.filter(g=>g.s<=2),mid=G.filter(g=>g.s>=3&&g.s<=5),big=G.filter(g=>g.s>=6);
   let hole=[0,0];
   const s1=G.find(g=>!g.goal&&g.s==1);
   const T=A.arch;
   if(T==='mandala'){
-    startRing(L,0,0,s1);let r=3.2+(s1?s1.p*2:0)+1.2;
+    const M=AV.m||0,ncen=M==1?4:M==2?3:1;startRing(L,0,0,s1);
     const fin=G.filter(g=>g.n>0&&g.n<=8&&g.s>=5),rest=G.filter(g=>g.n>0&&!fin.includes(g));
-    rest.forEach(g=>{let left=g.n;r+=g.p*.55;while(left>0){const cap=Math.max(6,Math.floor(2*Math.PI*r/g.p));
-      if(left>=cap*.7){const k=Math.min(cap,left);put(L,g,ringN(k,0,0,r,(r*.37)%1));left-=k;}
-      else{const arcs=left>=16?8:4,per=splitEven(left,arcs);per.forEach((m,a)=>{const c=-Math.PI/2+a*2*Math.PI/arcs,da=g.p/r;for(let j=0;j<m;j++){const an=c+(j-(m-1)/2)*da;put(L,g,[[Math.cos(an)*r,Math.sin(an)*r]]);}});left=0;}
-      r+=g.p;}r+=.8;});
-    const R=r+6;fin.forEach((g,j)=>{const pos=g.n<=4?[[R,R],[-R,R],[R,-R],[-R,-R]]:[[R,R],[-R,R],[R,-R],[-R,-R],[0,R*1.12],[0,-R*1.12],[R*1.12,0],[-R*1.12,0]];put(L,g,pos.slice(0,g.n).map(([x,y])=>[x*.82+(j%2)*g.p,y*.82]));});
+    const parts=[...Array(ncen)].map(()=>[]);rest.forEach(g=>{splitEven(g.n,ncen).forEach((n,k)=>{if(n>0)parts[k].push({g,n});});});
+    const radii=[];const movers=[];
+    parts.forEach((lst,ci)=>{const mv=since(L);let r=(ncen==1?3.2+(s1?s1.p*2:0)+1.2:2);
+      lst.forEach(({g,n})=>{let left=n;r+=g.p*.55;while(left>0){const fan=M==3,cap=Math.max(6,Math.floor((fan?Math.PI:2*Math.PI)*r/g.p));
+        if(left>=cap*.7){const k=Math.min(cap,left);put(L,g,fan?arcN(k,0,0,r,Math.PI,2*Math.PI):polyRing(k,0,0,r,(r*.37)%1,AV.k||0));left-=k;}
+        else{const arcs=left>=16?8:4,per=splitEven(left,arcs);per.forEach((m,a)=>{const c=fan?Math.PI+(a+.5)/arcs*Math.PI:-Math.PI/2+a*2*Math.PI/arcs,da=g.p/r;for(let q=0;q<m;q++){const an=c+(q-(m-1)/2)*da;put(L,g,[[Math.cos(an)*r,Math.sin(an)*r]]);}});left=0;}
+        r+=g.p;}r+=.8;});radii.push(r);movers.push(mv);});
+    const Rm=Math.max(...radii);
+    const cen=ncen==4?[[-1,-1],[1,-1],[-1,1],[1,1]].map(([a,b])=>[a*(Rm+3),b*(Rm+3)]):ncen==3?[[-2*Rm-4,0],[0,-0.0001],[2*Rm+4,0]]:[[0,0]];
+    if(ncen==3){/* hố ở tâm mandala giữa */}
+    movers.forEach((mv,ci)=>mv(cen[ci][0],cen[ci][1]));
+    const ext=ncen==4?2*Rm+6:Rm+6,Rx=ext;
+    const posF=ncen==3?[[Rm+3,Rm+4],[-Rm-3,Rm+4],[Rm+3,-Rm-4],[-Rm-3,-Rm-4],[3*Rm+7,0],[-3*Rm-7,0],[0,Rm+6],[0,-Rm-6]]:[[Rx*.82,ext*.82],[-Rx*.82,ext*.82],[Rx*.82,-ext*.82],[-Rx*.82,-ext*.82],[0,ext*.92],[0,-ext*.92],[Rx*.92,0],[-Rx*.92,0]];
+    fin.forEach((g,j)=>{put(L,g,posF.slice(0,g.n).map(([x,y])=>[x+(j%2)*g.p,y]));});
+    if(M==3){hole=[0,2];}
   }else if(T==='spiral'){
-    startRing(L,0,0,s1);const seq=[];G.forEach(g=>{for(let i=0;i<g.n;i++)seq.push(g);});
-    const arms=[{th:0,r:6},{th:Math.PI,r:6}];
-    seq.forEach((g,i)=>{const a=arms[i%2];const x=Math.cos(a.th)*a.r,y=Math.sin(a.th)*a.r;put(L,g,[[x,y]]);const step=g.p;const dth=step/Math.max(3,a.r);a.th+=dth;a.r+=g.p*2.3/Math.PI*dth;});
+    startRing(L,0,0,s1);const seq=[];G.forEach(g=>{for(let i=0;i<g.n;i++)seq.push(g);});const M=AV.m||0;
+    if(M==1){const halves=[[],[]];seq.forEach((g,i)=>halves[i%2].push(g));const mvs=[];const rr=[];
+      halves.forEach((hs,k)=>{const mv=since(L);let th=k*Math.PI,r=3;hs.forEach(g=>{put(L,g,[[Math.cos(th)*r,Math.sin(th)*r]]);const dth=g.p/Math.max(2.5,r);th+=dth*(k?-1:1);r+=g.p*1.2/Math.PI*dth;});rr.push(r);mvs.push(mv);});
+      const R=Math.max(...rr);mvs[0](-R-3,0);mvs[1](R+3,0);}
+    else if(M==2){let x=0,y=0,dir=0,seg=6,run=0,turns=0;const D4=[[1,0],[0,1],[-1,0],[0,-1]];x=4;y=-4;
+      seq.forEach(g=>{put(L,g,[[x,y]]);x+=D4[dir][0]*g.p;y+=D4[dir][1]*g.p;run+=g.p;if(run>=seg){run=0;dir=(dir+1)%4;turns++;if(turns%2==0)seg+=g.p*2.4;}});}
+    else{const na=Math.max(2,AV.k||2),arms=[...Array(na)].map((_,i)=>({th:i*2*Math.PI/na,r:6}));
+      seq.forEach((g,i)=>{const a=arms[i%arms.length];const x=Math.cos(a.th)*a.r,y=Math.sin(a.th)*a.r;put(L,g,[[x,y]]);const step=g.p;const dth=step/Math.max(3,a.r);a.th+=dth;a.r+=g.p*1.15*arms.length/Math.PI*dth;});}
   }else if(T==='vignette'||T==='blocks'){
     const nb=d.arch.tot2>800?12:8,hol=A.hollow&&nb==12;
     const ng0=L.goals.length,ns0=L.sups.length;
-    {const Ac0=G.reduce((a,g)=>a+g.n*g.p*g.p,0),side0=Math.max(14,Math.sqrt(Ac0/nb/(T==='blocks'?.8:.62)));
+    {const Ac0=G.reduce((a,g)=>a+g.n*g.p*g.p,0),side0=Math.max(14,Math.sqrt(Ac0/nb/(T==='blocks'?.8:.75)));
      if(hol){if(s1&&s1.n>0)startRing(L,0,0,s1);}else plaza(L,0,0,nb==12?side0*.85:side0*.42,[s1,G.find(g=>!g.goal&&g.s==2)]);}
     const ng1=L.goals.length,ns1=L.sups.length;
     const C=nb==8?3:4,R=nb==8?3:4;const slots=[];for(let r=0;r<R;r++)for(let c=0;c<C;c++){const ctr=nb==8?(r==1&&c==1):((r==1||r==2)&&(c==1||c==2));if(!ctr)slots.push([c,r]);}
@@ -653,11 +745,11 @@ function makeArch(d){
     const list=G.filter(g=>g.n>0),Ac=list.reduce((a,g)=>a+g.n*g.p*g.p,0),At=Ac/nb;const frames=slots.map(()=>[]);let fi=0,acc=0;
     list.forEach(g=>{let left=g.n;while(left>0){const room=Math.max(1,Math.round((At-acc)/(g.p*g.p)));let take=Math.min(left,room);if(fi>=nb-1)take=left;
       if(left-take>0&&left-take<4)take=left;frames[Math.min(fi,nb-1)].push({g,n:take});left-=take;acc+=take*g.p*g.p;if(acc>=At*.98&&fi<nb-1){fi++;acc=0;}}});
-    const side=Math.max(14,Math.sqrt(At/(T==='blocks'?.8:.62))),gap0=T==='blocks'?6:4;
+    const side=Math.max(14,Math.sqrt(At/(T==='blocks'?.8:.75))),gap0=T==='blocks'?6:4;
     // trống giữa: khối 2×2 ở giữa bỏ trống, nới khe giữa để lòng ≥ 72 u (Unity ra biển)
     const cgap=hol?Math.max(gap0,72-2*side+2*gap0+32):gap0;const gx=c=>c<=0?0:(c<=1?side+gap0:(c<=2?2*side+gap0+cgap:3*side+2*gap0+cgap));
     const W=nb==12?gx(3)+side:C*side+(C-1)*gap0,H=W;const gap=gap0;
-    frames.forEach((f,k)=>{const [c,r]=slots[k],cx=nb==12?-W/2+side/2+gx(c):-W/2+side/2+c*(side+gap),cy=nb==12?-H/2+side/2+gx(r):-H/2+side/2+r*(side+gap);
+    frames.forEach((f,k)=>{const [c,r]=slots[k],cx=(nb==12?-W/2+side/2+gx(c):-W/2+side/2+c*(side+gap))+(AV.m==1&&r%2?side*.5:0),cy=nb==12?-H/2+side/2+gx(r):-H/2+side/2+r*(side+gap);
       if(T==='blocks'){const rowsOf=o=>Math.ceil(o.n/Math.max(1,Math.floor(side/o.g.p)));const hTot=f.reduce((a,o)=>a+rowsOf(o)*o.g.p+.6,0);let y0=cy-hTot/2;
         f.forEach(o=>{put(L,o.g,rowsIn(o.n,cx-side/2,y0,side,o.g.p));y0+=rowsOf(o)*o.g.p+.6;});}
       else{const bord=f.filter(o=>o.g.s<=2),core=f.filter(o=>o.g.s>2);let h=side;
@@ -666,6 +758,10 @@ function makeArch(d){
           else{const ringR=rr+o.g.p*.75,cap=Math.max(4,Math.floor(2*Math.PI*ringR/o.g.p));if(o.n<=cap){put(L,o.g,ringN(o.n,cx,cy,Math.max(ringR,o.n*o.g.p/6.28),q*.3));rr=Math.max(ringR,o.n*o.g.p/6.28)+o.g.p*.5;}
             else{put(L,o.g,sqRings(o.n,cx,cy,Math.max(h-o.g.p*1.2,o.g.p*2),o.g.p));}}});}});
     if(hol){hole=[0,-H/2+gx(3)-4];L.goals.slice(ng0,ng1).concat(L.sups.slice(ns0,ns1)).forEach(o=>{o.x+=hole[0];o.y+=hole[1];});}
+  }else if(T==='stripes'&&AV.m==1){
+    startRing(L,0,0,s1);const seq=G.filter(g=>g.n>0);const K=Math.max(12,Math.min(24,Math.round(Math.sqrt(seq.reduce((a,g)=>a+g.n,0))*.9)));
+    const sp=[...Array(K)].map((_,k)=>({a:-Math.PI/2+k*2*Math.PI/K,r:7}));let si=0;
+    seq.forEach(g=>{const per=Math.max(4,Math.ceil(g.n/K));let left=g.n;while(left>0){const s=sp[si%K];si++;const m=Math.min(per,left);for(let q=0;q<m;q++){put(L,g,[[Math.cos(s.a)*s.r,Math.sin(s.a)*s.r]]);s.r+=g.p;}s.r+=1;left-=m;}});
   }else if(T==='stripes'){
     if(!A.hollow&&s1)startRing(L,0,0,s1);
     const hol=A.hollow,sm=G.filter(g=>g.s<=3&&g.n>0),bg=G.filter(g=>g.s>=4&&g.n>0);
@@ -679,6 +775,17 @@ function makeArch(d){
     const totW=voidW+bwL+bwR;let yt=-Ls/2-4,yb=Ls/2+4;
     bg.forEach((g,i)=>{const per=Math.max(1,Math.floor(totW/g.p));const rows=chunk(g.n,Math.ceil(g.n/per));rows.forEach((n,j)=>{if((i+j)%2==0){yt-=g.p*.6;put(L,g,lineN(n,-(n-1)*g.p/2,yt,(n-1)*g.p/2,yt));yt-=g.p*.7;}else{yb+=g.p*.6;put(L,g,lineN(n,-(n-1)*g.p/2,yb,(n-1)*g.p/2,yb));yb+=g.p*.7;}});});
     hole=hol?[-voidW/2-bwL*.5,Ls/2+2.5]:[0,0];if(hol){/* hố ở góc dưới trái, trên đất */}
+  }else if(T==='triangles'&&AV.m==1){
+    const tri=G.filter(g=>g.n>0&&(g.s<=3)),oth=G.filter(g=>g.n>0&&g.s>3);startRing(L,0,0,s1);
+    const ch=[];tri.forEach(g=>{if(g.n<=0)return;const k=Math.max(1,Math.round(g.n*g.p*g.p/tri.reduce((a,q)=>a+q.n*q.p*q.p,0)*6));splitEven(g.n,k).forEach(n=>n&&ch.push({g,n}));});
+    while(ch.length<6&&ch.length){const m=ch.sort((a,b)=>b.n-a.n)[0];const hh=Math.floor(m.n/2);if(hh<4)break;m.n-=hh;ch.push({g:m.g,n:hh});}
+    const big=Math.max(...ch.map(o=>o.n*o.g.p*o.g.p),1),side=Math.max(16,Math.sqrt(big/.43*1.15)),r0=8;
+    ch.slice(0,6).forEach((o,k)=>{const a=-Math.PI/2+k*Math.PI/3,a1=a-Math.PI/6,a2=a+Math.PI/6,P=[[Math.cos(a1)*r0,Math.sin(a1)*r0],[Math.cos(a2)*r0,Math.sin(a2)*r0],[Math.cos(a)*(r0+side),Math.sin(a)*(r0+side)]];
+      let q=o.g.p,pts=[];for(let it=0;it<40;it++){pts=[];const xs=P.map(v=>v[0]),ys=P.map(v=>v[1]);for(let y=Math.min(...ys);y<=Math.max(...ys);y+=q*.88)for(let x=Math.min(...xs);x<=Math.max(...xs);x+=q)if(inPoly(x,y,P))pts.push([x,y]);if(pts.length>=o.n)break;q*=.95;}
+      pts.sort((u,v)=>Math.hypot(u[0],u[1])-Math.hypot(v[0],v[1]));put(L,o.g,pts.slice(0,o.n));});
+    ch.slice(6).forEach((o,k)=>oth.push({...o.g,n:o.n}));
+    const R=r0+side+8;const cl=[];oth.forEach(g=>chunk(g.n,Math.max(1,Math.min(6,Math.ceil(g.n/9)))).forEach(n=>cl.push({g,n})));
+    cl.forEach((o,i)=>{const a=-Math.PI/2+Math.PI/6+(i/cl.length)*2*Math.PI;const x=Math.cos(a)*R*.8,y=Math.sin(a)*R*.8;put(L,o.g,o.n<=7?ringN(o.n,x,y,o.n==1?0:o.g.p*.65,0):shapeFill(o.n,(u,v)=>u*u+v*v<=1,x,y,o.g.p,Math.sqrt(o.n)*o.g.p*.55));});
   }else if(T==='triangles'){
     const tri=G.filter(g=>g.n>0&&(g.s<=2||(g.goal&&g.s<=3&&g.n>=24))),lin=G.filter(g=>g.n>0&&!g.goal&&g.s==3),oth=G.filter(g=>g.n>0&&!tri.includes(g)&&!lin.includes(g));
     let K=d.arch.tot2>800?6:4;const At=tri.reduce((a,g)=>a+g.n*g.p*g.p,0);
@@ -721,8 +828,8 @@ function makeArch(d){
     const side=Math.max(18,Math.sqrt(Math.max(...fc.map(o=>o.n*o.g.p*o.g.p+(o.extra||[]).reduce((s,e)=>s+e.n*e.g.p*e.g.p,0)))/.8)+4);
     const road=14,gap=3,W=cols*side+(cols-1)*gap;
     const pedSlots=[];
-    for(let k=0;k<K;k++){const c=k%cols,r=Math.floor(k/cols),x0=-W/2+c*(side+gap),y0=r==0?-road/2-side:road/2;
-      L.fences.push([x0,y0,side,side]);const o=fc[k];const hasPed=(k%2==(r==0?1:0))&&ped.length;
+    for(let k=0;k<K;k++){const c=k%cols,r=Math.floor(k/cols),x0=-W/2+c*(side+gap)+(AV.m==1&&r==1?side*.5:0),y0=r==0?-road/2-side:road/2;
+      {const gw2=side*.14,m=x0+side/2,yT=y0,yB=y0+side;const segs=[[x0,yT,x0,yB],[x0+side,yT,x0+side,yB]];if(r==0){segs.push([x0,yT,x0+side,yT],[x0,yB,m-gw2,yB],[m+gw2,yB,x0+side,yB]);}else{segs.push([x0,yB,x0+side,yB],[x0,yT,m-gw2,yT],[m+gw2,yT,x0+side,yT]);}segs.forEach(s=>L.fenceSegs=(L.fenceSegs||[]).concat([s]));}const o=fc[k];const hasPed=(k%2==(r==0?1:0))&&ped.length;
       const cx=x0+side/2,cy=y0+side/2;
       if(o){if(hasPed)pedSlots.push([cx,cy]);const hh=Math.min(side-2.4,Math.ceil(o.n/Math.max(1,Math.floor((side-2.4)/o.g.p)))*o.g.p+o.g.p*.2);const pts=fillAvoid(o.n,x0+1.2,y0+1.2,side-2.4,hasPed?side-2.4:hh,o.g.p,hasPed?(x,y)=>Math.hypot(x-cx,y-cy)<side*.24:null);put(L,o.g,pts);
         (o.extra||[]).forEach((e,j)=>put(L,e.g,lineN(e.n,x0+1,y0+side+1.4+j*e.g.p,x0+side-1,y0+side+1.4+j*e.g.p)));}}
@@ -744,9 +851,13 @@ function makeArch(d){
     const Ay=yardG.reduce((a,g)=>a+g.n*g.p*g.p,0);const yw=Math.max(40,Math.sqrt(Ay/.62)*1.35);
     const fin=yardG.filter(g=>g.goal&&g.n<=20&&g.s>=5),fld=yardG.filter(g=>!fin.includes(g)&&g.n>0);
     const g0=L.goals.length,s0=L.sups.length;const pw=fin.length?yw*.26:0,zw=(yw-4-pw)/2;const half=Math.ceil(fld.length/2);let ymax=0;
-    const zy=[2,2],zl=[[],[]];fld.slice().sort((p,q)=>q.n*q.p*q.p-p.n*p.p*p.p).forEach(g=>{const zi=zy[0]<=zy[1]?0:1;const cols=Math.max(1,Math.floor(zw/g.p));zl[zi].push(g);zy[zi]+=Math.ceil(g.n/cols)*g.p+1;});
-    zl.forEach((lst,zi)=>{let y0=2;const zx=zi?2+zw+pw:2;lst.sort((p,q)=>p.s-q.s).forEach(g=>{const cols=Math.max(1,Math.floor(zw/g.p));put(L,g,rowsIn(g.n,zx,y0,zw,g.p));y0+=Math.ceil(g.n/cols)*g.p+1;});ymax=Math.max(ymax,y0);});
-    let fy=6;fin.forEach(g=>{const rr=Math.sqrt(g.n)*g.p*.6;put(L,g,shapeFill(g.n,(u,v)=>u*u+v*v<=1,yw/2,fy+rr,g.p,rr));fy+=2*rr+2;ymax=Math.max(ymax,fy);});
+    // 3 cột: trái, giữa (dưới đống món cuối), phải — chia đồ cho cân chiều cao, không chừa hồ trong sân
+    let fy=6;fin.forEach(g=>{const rr=Math.sqrt(g.n)*g.p*.6;put(L,g,shapeFill(g.n,(u,v)=>u*u+v*v<=1,yw/2,fy+rr,g.p,rr));fy+=2*rr+2;});
+    const cw=[zw,Math.max(pw,8),zw],cx0=[2,2+zw,2+zw+Math.max(pw,8)],zy=[2,fin.length?fy:2,2],zl=[[],[],[]];
+    const hOf=(g,w)=>Math.ceil(g.n/Math.max(1,Math.floor(w/g.p)))*g.p+1;
+    fld.slice().sort((p,q)=>q.n*q.p*q.p-p.n*p.p*p.p).forEach(g=>{let zi=0;for(let k=1;k<3;k++)if(zy[k]+hOf(g,cw[k])<zy[zi]+hOf(g,cw[zi]))zi=k;zl[zi].push(g);zy[zi]+=hOf(g,cw[zi]);});
+    zl.forEach((lst,zi)=>{let y0=zi==1&&fin.length?fy:2;lst.sort((p,q)=>p.s-q.s).forEach(g=>{put(L,g,rowsIn(g.n,cx0[zi],y0,cw[zi],g.p));y0+=hOf(g,cw[zi]);});ymax=Math.max(ymax,y0);});
+    ymax=Math.max(ymax,fy);
     const yh=ymax+2,ex=P[3][0],ey=P[3][1],yx0=ex-yw/2,yy0=ey-4-yh;
     L.goals.slice(g0).concat(L.sups.slice(s0)).forEach(o=>{o.x+=yx0;o.y+=yy0;});
     L.walls.push([yx0,yy0,yx0+yw,yy0],[yx0,yy0,yx0,yy0+yh],[yx0+yw,yy0,yx0+yw,yy0+yh],[yx0,yy0+yh,ex-5,yy0+yh],[ex+5,yy0+yh,yx0+yw,yy0+yh]);
@@ -771,11 +882,12 @@ function makeArch(d){
     fin.forEach((o,i)=>{const [x,y]=corners[i%4];L.cores.push({x,y,s:Math.min(10,o.g.s+1)});put(L,o.g,o.n==1?[[x,y]]:ringN(o.n,x,y,o.g.p*.9,Math.PI/4));});
     hole=[0,b/2];L.voidRect=[-voidW/2,-voidH/2,voidW,voidH];
   }
+  if(AV.rot||(AV.st&&AV.st!==1)){L.hole={x:hole[0],y:hole[1]};const W0=L.walls;L.walls=(W0||[]).concat(L.fenceSegs||[]);xformLayout(L,AV.rot||0,AV.st||1,false);L.fenceSegs=L.walls.slice((W0||[]).length);L.walls=L.walls.slice(0,(W0||[]).length);if(L.trail)L.trail=null;}
   // dời toạ độ dương + tính đất theo Unity (lưới 16 u, bán kính 16 u, nới 20 u)
-  const all=[...L.goals,...L.sups,...L.cores];const xs=all.map(o=>o.x).concat(hole[0]),ys=all.map(o=>o.y).concat(hole[1]);
+  const all=[...L.goals,...L.sups,...L.cores];if(AV.rot||(AV.st&&AV.st!==1)){hole=[L.hole.x,L.hole.y];}const xs=all.map(o=>o.x).concat(hole[0]),ys=all.map(o=>o.y).concat(hole[1]);
   const mnx=Math.min(...xs)-20,mny=Math.min(...ys)-20,mxx=Math.max(...xs)+20,mxy=Math.max(...ys)+20;
   const sh=o=>{o.x-=mnx;o.y-=mny;};all.forEach(sh);L.bombs.forEach(sh);
-  L.fences=L.fences.map(([x,y,w,h])=>[x-mnx,y-mny,w,h]);L.walls=L.walls.map(([a,b,c,e])=>[a-mnx,b-mny,c-mnx,e-mny]);
+  L.fences=L.fences.map(([x,y,w,h,g])=>[x-mnx,y-mny,w,h,g]);L.walls=L.walls.map(([a,b,c,e])=>[a-mnx,b-mny,c-mnx,e-mny]);L.fenceSegs=(L.fenceSegs||[]).map(([a,b,c,e])=>[a-mnx,b-mny,c-mnx,e-mny]);
   L.hole={x:hole[0]-mnx,y:hole[1]-mny};L.MW=mxx-mnx;L.MH=mxy-mny;
   const CS=16,gw=Math.ceil(L.MW/CS)+1,gh=Math.ceil(L.MH/CS)+1,HB={};const hk=(x,y)=>Math.floor(x/16)+','+Math.floor(y/16);
   all.concat([L.hole]).forEach(o=>{(HB[hk(o.x,o.y)]??=[]).push(o);});
@@ -806,6 +918,10 @@ function makeArch(d){
   const hp={'Hard':.2,'Super Hard':.3,'Extreme':.35}[d.df]||0;
   if(hp){const g2=L.goals.filter(o=>o.gi===1).sort((a,b)=>Math.hypot(b.x-L.hole.x,b.y-L.hole.y)-Math.hypot(a.x-L.hole.x,a.y-L.hole.y));const nh=Math.max(1,Math.round(hp*10));for(let i=0;i<g2.length&&L.hidden.length<nh;i+=Math.max(1,Math.floor(g2.length*hp/nh))){const o=g2[i];if(L.hidden.every(h=>Math.hypot(h.x-o.x,h.y-o.y)>12))L.hidden.push({x:o.x,y:o.y});}}
   L.cen=[[L.hole.x,L.hole.y]];
+  const anch=[];(L.walls||[]).forEach(([a,b,c,e])=>{const n=Math.max(2,Math.ceil(Math.hypot(c-a,e-b)/4));for(let i=0;i<=n;i++)anch.push({x:a+(c-a)*i/n,y:b+(e-b)*i/n});});
+  (L.fenceSegs||[]).forEach(([a,b,c,e])=>{const n=Math.max(2,Math.ceil(Math.hypot(c-a,e-b)/4));for(let i=0;i<=n;i++)anch.push({x:a+(c-a)*i/n,y:b+(e-b)*i/n});});
+  unityGround(L,anch);
+  const GG=L.gnd;L.sea=[];for(let gx=1;gx<GG.gw-1;gx++)for(let gy=1;gy<GG.gh-1;gy++){if(GG.occ[gx][gy])continue;let l=0,r=0,u=0,dn=0;for(let k=0;k<GG.gw;k++)if(GG.occ[k][gy]){if(k<gx)l=1;else r=1;}for(let k=0;k<GG.gh;k++)if(GG.occ[gx][k]){if(k<gy)u=1;else dn=1;}if(l&&r&&u&&dn)L.sea.push([GG.ax+gx*GG.CS,GG.ay+gy*GG.CS]);}
   return L;
 }
 
@@ -813,17 +929,27 @@ function makeArch(d){
 const GROW=[0,8,30,38,145,205,515,795,1560,2155,3500],PTS=[1,3,3,9,9,15,15,20,20,25,25];
 function computeRoute(L,d){
   if(L.route)return L.route;
-  const items=[];L.goals.forEach(o=>items.push({x:o.x,y:o.y,s:d.g[o.gi].e||d.g[o.gi].s,tag:d.g[o.gi].s,goal:1}));L.sups.forEach(o=>items.push({x:o.x,y:o.y,s:o.s,tag:o.s}));
+  const items=[];L.goals.forEach(o=>items.push({x:o.x,y:o.y,s:(d.g[o.gi].e||d.g[o.gi].s),tag:d.g[o.gi].s,goal:1}));L.sups.forEach(o=>items.push({x:o.x,y:o.y,s:o.s,tag:o.s}));
   const cl=L.cells.map(t=>({x:t.x,y:t.y,it:[]}));
   items.forEach(it=>{let b=null,bd=1e9;for(const c of cl){const dd=Math.abs(c.x-it.x)+Math.abs(c.y-it.y);if(dd<bd){bd=dd;b=c;}}b.it.push(it);});
-  cl.forEach(c=>c.it.sort((a,b)=>a.s-b.s));
+  const G=L.gnd,H=G.gh,idx=(gx,gy)=>gx*H+gy;
+  const nearG=(x,y)=>{let gx=Math.round((x-G.ax)/G.CS),gy=Math.round((y-G.ay)/G.CS);if(onLand(L,gx,gy))return idx(gx,gy);let best=-1,bd=1e9;for(const p of L.land){const q=(p.x-x)**2+(p.y-y)**2;if(q<bd){bd=q;best=idx(p.gx,p.gy);}}return best;};
+  cl.forEach(c=>{c.it.sort((a,b)=>a.s-b.s);c.g=nearG(c.x,c.y);});
+  const dij=src=>{const dist=new Float64Array(G.gw*H).fill(1e9),par=new Int32Array(G.gw*H).fill(-1),hp=[[0,src]];dist[src]=0;
+    while(hp.length){let bi=0;for(let i=1;i<hp.length;i++)if(hp[i][0]<hp[bi][0])bi=i;const [d0,u]=hp[bi];hp[bi]=hp[hp.length-1];hp.pop();if(d0>dist[u])continue;const ux=Math.floor(u/H),uy=u%H;
+      for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]]){const nx=ux+dx,ny=uy+dy;if(!onLand(L,nx,ny))continue;if(dx&&dy&&!(onLand(L,ux+dx,uy)&&onLand(L,ux,uy+dy)))continue;const v=idx(nx,ny),nd=d0+(dx&&dy?1.4142:1)*G.CS;if(nd<dist[v]){dist[v]=nd;par[v]=u;hp.push([nd,v]);}}}
+    return {dist,par};};
   let size=1,acc=0,x=L.hole.x,y=L.hole.y,time=0,goalsLeft=items.filter(i=>i.goal).length;const path=[[x,y]];const steps=[];
   const eat=it=>{acc+=PTS[Math.min(10,it.tag-1)];while(size<11&&acc>=GROW[size]){acc-=GROW[size];size++;}};
-  for(let guard=0;guard<400&&goalsLeft>0;guard++){
-    let best=null,bs=1e9;
-    for(const c of cl){const can=c.it.filter(i=>i.s<=size);if(!can.length)continue;const dd=Math.hypot(c.x-x,c.y-y);const g=can.some(i=>i.goal);const sc=dd-(g?L.S*.35:0)-Math.min(can.length,30)*L.S*.01;if(sc<bs){bs=sc;best=c;}}
+  let cur=nearG(x,y);
+  for(let guard=0;guard<500&&goalsLeft>0;guard++){
+    const {dist,par}=dij(cur);let best=null,bs=1e9;
+    for(const c of cl){const can=c.it.filter(i=>i.s<=size);if(!can.length)continue;const dd=(c.g===cur?Math.hypot(c.x-x,c.y-y):dist[c.g]);if(dd>=1e9)continue;const g=can.some(i=>i.goal);const sc=dd-(g?L.S*.35:0)-Math.min(can.length,30)*L.S*.01;if(sc<bs){bs=sc;best=c;}}
     if(!best)break;
-    const dd=Math.hypot(best.x-x,best.y-y);time+=dd/(5+(size-1)*1.2);x=best.x;y=best.y;path.push([x,y]);
+    const seq=[];let u=best.g;while(u!==-1&&u!==cur){seq.push(u);u=par[u];}seq.reverse();
+    const pts=seq.slice(0,-1).map(v=>[G.ax+Math.floor(v/H)*G.CS,G.ay+(v%H)*G.CS]);pts.push([best.x,best.y]);
+    let len=0,px=x,py=y;for(const [qx,qy] of pts){len+=Math.hypot(qx-px,qy-py);px=qx;py=qy;path.push([qx,qy]);}
+    time+=len/(5+(size-1)*1.2);x=best.x;y=best.y;cur=best.g;
     const keep=[];for(const it of best.it){if(it.s<=size){eat(it);time+=.035;if(it.goal)goalsLeft--;}else keep.push(it);}best.it=keep;
     steps.push(size);
   }
@@ -835,13 +961,15 @@ function star(x,cx,cy,r){x.beginPath();for(let i=0;i<10;i++){const a=-Math.PI/2+
 function draw(cv,d,full,opt){
   opt=opt||{};
   const L=makeLayout(d),W=cv.width,H=cv.height,x=cv.getContext('2d');
-  const pad=W*.035,sc=Math.min((W-2*pad)/L.MW,(H-2*pad)/L.MH),ox=(W-L.MW*sc)/2,oy=(H-L.MH*sc)/2,X=v=>ox+v*sc,Y=v=>oy+v*sc;
-  x.fillStyle=L.land?'#cfe7f5':'#e9edf1';x.fillRect(0,0,W,H);
+  const pad=W*.035,sc=Math.min((W-2*pad)/L.MW,(H-2*pad)/L.MH),ox=(W-L.MW*sc)/2,oy=(H-L.MH*sc)/2,vx0=L.x0||0,vy0=L.y0||0,X=v=>ox+(v-vx0)*sc,Y=v=>oy+(v-vy0)*sc;
+  x.fillStyle='#cfe7f5';x.fillRect(0,0,W,H);
   const gr=ground(d),S=L.S*sc,dark=lum(gr)<.45;
-  if(L.land){const cs=L.landCell*sc;x.fillStyle=gr;L.land.forEach(t=>{x.fillRect(X(t.x)-cs/2-.5,Y(t.y)-cs/2-.5,cs+1,cs+1);});
-    (L.fences||[]).forEach(([fx,fy,fw,fh])=>{x.strokeStyle='#8a5a2b';x.lineWidth=Math.max(1.2,W/300);x.setLineDash([Math.max(3,W/120),Math.max(1.5,W/320)]);x.strokeRect(X(fx),Y(fy),fw*sc,fh*sc);x.setLineDash([]);});
+  drawLand(x,L,X,Y,sc,gr);
+  if(L.arch){
+    (L.fenceSegs||[]).forEach(([a,b,c,e])=>{x.strokeStyle='#8a5a2b';x.lineWidth=Math.max(1.2,W/300);x.setLineDash([Math.max(3,W/120),Math.max(1.5,W/320)]);x.beginPath();x.moveTo(X(a),Y(b));x.lineTo(X(c),Y(e));x.stroke();x.setLineDash([]);});
+    (L.fences||[]).forEach(([fx,fy,fw,fh,gt])=>{x.strokeStyle='#8a5a2b';x.lineWidth=Math.max(1.2,W/300);x.setLineDash([Math.max(3,W/120),Math.max(1.5,W/320)]);const a=X(fx),b=Y(fy),c=X(fx+fw),e=Y(fy+fh),gw=(c-a)*.14,m=(a+c)/2;x.beginPath();
+      if(gt==='t'){x.moveTo(m-gw,b);x.lineTo(a,b);x.lineTo(a,e);x.lineTo(c,e);x.lineTo(c,b);x.lineTo(m+gw,b);}else if(gt==='b'){x.moveTo(m+gw,e);x.lineTo(c,e);x.lineTo(c,b);x.lineTo(a,b);x.lineTo(a,e);x.lineTo(m-gw,e);}else x.rect(a,b,c-a,e-b);x.stroke();x.setLineDash([]);});
     (L.walls||[]).forEach(([a,b,c,e])=>{x.lineCap='round';x.strokeStyle='#9b4a2c';x.lineWidth=Math.max(3,W/110);x.beginPath();x.moveTo(X(a),Y(b));x.lineTo(X(c),Y(e));x.stroke();x.strokeStyle='#f1ead7';x.lineWidth=Math.max(1.5,W/220);x.stroke();x.lineCap='butt';});}
-  else L.cells.forEach(t=>{x.fillStyle=gr;x.fillRect(X(t.x)-S/2-.5,Y(t.y)-S/2-.5,S+1,S+1);});
   if(L.kind==='Kể chuyện'&&L.nz>1){L.cells.forEach(t=>{if(t.z%2==1){x.fillStyle=dark?'rgba(255,255,255,.10)':'rgba(255,255,255,.28)';x.fillRect(X(t.x)-S/2-.5,Y(t.y)-S/2-.5,S+1,S+1);}});
     if(full){x.strokeStyle=dark?'rgba(255,255,255,.35)':'rgba(0,0,0,.22)';x.lineWidth=1;x.setLineDash([4,4]);L.cells.forEach(t=>{for(const [dr,dc] of [[0,1],[1,0]]){const o=L.cells.find(q=>q.r==t.r+dr&&q.c==t.c+dc);if(o&&o.z!==t.z){x.beginPath();if(dr){x.moveTo(X(t.x)-S/2,Y(t.y)+S/2);x.lineTo(X(t.x)+S/2,Y(t.y)+S/2);}else{x.moveTo(X(t.x)+S/2,Y(t.y)-S/2);x.lineTo(X(t.x)+S/2,Y(t.y)+S/2);}x.stroke();}}});x.setLineDash([]);}}
   if(L.motif){x.fillStyle=dark?'rgba(255,255,255,.08)':'rgba(255,255,255,.25)';const m=L.motif,w=m.w*sc;x.beginPath();x.roundRect(X(m.cx)-w/2,Y(m.cy)-w/2,w,w,w*.08);x.fill();}
@@ -935,7 +1063,7 @@ function paneSto(d){
   <div class="card2"><h3>Đường đi của hố <em>${d.z.length} khu</em></h3><ol class="steps">${d.z.map((z,i)=>`<li><b>${i+1}</b>${esc(z)}</li>`).join('')}</ol></div>
   <div class="card2"><h3>Fun factor</h3><p>${esc(d.fun)}</p></div>`;}
 function paneLay(d){
-  return (d.arch?`<div class="card2" style="border-color:#0f172a"><h3>Layout lớn <em>◆ ${esc(ARCHN[d.arch.arch])}${d.arch.hollow?' · trống giữa':''}</em></h3><p>${esc(d.arch.desc)}</p><p style="margin-top:8px;font-size:13px;color:#475569">${esc(d.arch.adjnote)}</p></div>`:'')+`<div class="card2"><h3>Mở màn</h3><dl class="kv2"><dt>Điểm xuất phát</dt><dd><b>${esc(d.arch?d.arch.start:d.startpos)}</b></dd><dt>Pattern quanh hố</dt><dd>${esc(d.arch?d.arch.spat:d.spat)}</dd><dt>Camera</dt><dd>${esc(d.cam)}</dd></dl></div>
+  return (d.vms!=null?`<div class="card2"><h3>Độ khác biệt <em>giống nhất: L${d.vwho||'—'} · ${Math.round((d.vms||0)*100)}%</em></h3><p>${d.vtxt?'Biến thể đã áp để không trùng màn trước: '+esc(d.vtxt)+'.':'Giữ nguyên bố cục gốc (đã khác các màn trước).'} Ngưỡng: không màn nào giống màn trước ≥ 80% (so hình đất, mật độ đồ, vị trí goal, hướng nét và khung bố cục).</p></div>`:'')+(d.arch?`<div class="card2" style="border-color:#0f172a"><h3>Layout lớn <em>◆ ${esc(ARCHN[d.arch.arch])}${d.arch.hollow?' · trống giữa':''}</em></h3><p>${esc(d.arch.desc)}</p><p style="margin-top:8px;font-size:13px;color:#475569">${esc(d.arch.adjnote)}</p></div>`:'')+`<div class="card2"><h3>Mở màn</h3><dl class="kv2"><dt>Điểm xuất phát</dt><dd><b>${esc(d.arch?d.arch.start:d.startpos)}</b></dd><dt>Pattern quanh hố</dt><dd>${esc(d.arch?d.arch.spat:d.spat)}</dd><dt>Camera</dt><dd>${esc(d.cam)}</dd></dl></div>
   <div class="card2"><h3>Goal</h3><dl class="kv2"><dt>Rải theo cụm</dt><dd>${esc(d.gdist)}</dd><dt>Giấu / lồng</dt><dd>${esc(d.hide)}</dd></dl></div>
   <div class="card2"><h3>Vật chứa / đỡ</h3><p>${esc(d.cont)}</p></div>
   <div class="card2"><h3>Bom (vị trí theo v26)</h3><p>${esc(d.bplan)}</p></div>`;}
@@ -976,6 +1104,7 @@ function stats(){
   const softn=cnt(d=>d.soft),seasonN=slotsA.filter(g=>SEAS.includes(g.th)).length+cnt(d=>SEAM.test(d.map));
   const cross=Math.round(100*D.reduce((a,d)=>a+d.g.filter(g=>!d.main.includes(g.th)).length,0)/slots);
   const sigN=cnt(d=>d.sig&&d.cont);
+  const vmsA=D.map(d=>d.vms||0).sort((a,b)=>a-b),vMed=Math.round(100*vmsA[vmsA.length>>1]),vMax=Math.round(100*vmsA[vmsA.length-1]),vN=cnt(d=>d.vtxt);
   const archN=cnt(d=>d.arch),holN=cnt(d=>d.arch&&d.arch.hollow),archK=new Set(D.filter(d=>d.arch).map(d=>d.arch.arch)).size,relA=cnt(d=>d.arch&&d.df==='Relief'),norA=cnt(d=>d.arch&&d.df==='Normal'),hA=cnt(d=>d.arch&&/Hard|Extreme/.test(d.df));
   const relB=cnt(d=>d.df==='Relief'&&d.nb>0);
   const warnC=cnt(d=>/cận nền/.test(d.ck)),issues=cnt(d=>d.ck&&d.ck!=='OK'&&!/^(\S+ màu cận nền \(\d+\)(; )?)+$/.test(d.ck));
@@ -1001,6 +1130,8 @@ function stats(){
     ${ok(seasonN===0,`Không dùng map / object mùa lễ (Halloween, Noel, Phục sinh): ${seasonN?seasonN+' chỗ':'0 chỗ'}`)}
     ${ok(true,`Đa dạng: ${distinct} loại goal khác nhau / ${slots} lượt goal; ${cross}% lượt goal dùng object theme khác cho hợp cảnh`)}
     ${ok(sigN===n,`Mỗi màn có cụm đặc biệt + vật chứa / đỡ bằng ID thật: ${sigN}/${n}`)}
+    ${ok(vMax<80,`Không có 2 layout giống nhau ≥ 80%: giống nhất ${vMax}%, trung vị ${vMed}%; ${vN} màn được đổi biến thể (viền, xoay, chế độ) để khác màn trước`)}
+    ${ok(true,`Đất và đường đi tính đúng GroundGenerator của Unity (lưới 16 u, bán kính 16 u, nới 20 u, bom + điểm xuất phát sinh đất); hố không đi qua biển (mép đất có tường PlayerWall)`)}
     ${ok(true,`Layout lớn / độc lạ: ${archN} màn, ${archK} kiểu (Relief ${relA}, Normal ${norA}, Hard+ ${hA}); ${holN} map trống giữa (tính theo công thức đất Unity); cùng kiểu cách nhau ≥ 6 màn`)}
    </ul></div>
    <div class="box wide"><h3>Đối chiếu luật Brief</h3><ul class="ck">

@@ -2,6 +2,11 @@
 
 Trang xem kế hoạch level L61–300 của Hunt It All (Hole Em All). Số lượng goal, size goal, support s1–s10, timer, bom và growth luôn bám **plan v26**.
 
+## [1.9.3] — 2026-12-24
+### Khu câu chuyện bật / tắt được
+- Lớp khu câu chuyện trên map (ô khu tô xen, đường nét đứt nối các khu, số + tên khu) mặc định ẩn, cả ở thẻ nhỏ ngoài danh sách.
+- Mở tab "Câu chuyện" trong thẻ màn thì lớp này tự hiện; chuyển tab khác thì tự ẩn. Có thêm nút "Khu câu chuyện" trên thanh công cụ của map để bật / tắt tay.
+
 ## [1.9.2] — 2026-12-24
 ### Phân trang theo level
 - Danh sách chia trang 50 màn theo thứ tự level (5 trang: L53–102, L103–152, L153–202, L203–252, L253–300). Cuối danh sách là hàng nút trang ghi khoảng màn, bấm thẳng; vẫn có ‹ ›.

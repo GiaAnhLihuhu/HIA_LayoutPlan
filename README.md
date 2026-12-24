@@ -7,7 +7,7 @@ Trang xem **Kế hoạch level L61–300** của Hunt It All (Hole Em All): 240 
 |---|---|
 | `index.html` | Trang xem (HTML + CSS + JS trong một file, không cần build) |
 | `data.json` | Dữ liệu 240 màn, sinh từ `Level_Story_Plan_L61-300_v26.csv` |
-| `img/` | Ảnh object (goal, đồ phụ) lấy từ Object Catalog, webp 96 px |
+| `img/atlas.webp`, `img/atlas.json` | Ảnh object (goal, đồ phụ) lấy từ Object Catalog, gộp một tấm, ô 96 px, kèm chỉ mục ID → ô |
 | `CHANGELOG.md` | Nhật ký thay đổi, hiện ở nút "Nhật ký thay đổi" trên trang |
 | `.nojekyll` | Để GitHub Pages phục vụ nguyên file |
 

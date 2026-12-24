@@ -112,7 +112,7 @@ main{padding:12px 0 40px}
 .c dt{color:var(--mut);font-weight:600}.c dd{margin:0;overflow-wrap:anywhere}
 .c dd i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:3px;vertical-align:0;border:1px solid #0003}
 .c .meta{font-size:12px;color:var(--mut)}
-.gmini{display:flex;flex-wrap:wrap;gap:4px 10px}.gmini span{display:inline-flex;align-items:center;gap:3px;white-space:nowrap}.gmini img{width:26px;height:26px;object-fit:contain;background:#f1f5f9;border-radius:6px;border-bottom:3px solid}
+.gmini{display:flex;flex-wrap:wrap;gap:4px 10px}.gmini span{display:inline-flex;align-items:center;gap:3px;white-space:nowrap}.gmini .gm{width:28px;height:28px;background:#f1f5f9;border-radius:6px;border-bottom:3px solid;display:grid;place-items:center;flex:none}.gmini .gm .spr{width:24px;height:24px}.gmini .gm .noimg{width:14px;height:14px}
 .c small{font-size:12px;color:var(--mut)}
 </style>
 <main><div class="wrap" id="main"><p>Đang tải…</p></div></main>
@@ -172,7 +172,7 @@ dialog::backdrop{background:#0f172a99;backdrop-filter:blur(2px)}
 .gcard{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
 .gt{border-radius:12px;padding:8px 8px 10px;text-align:center;position:relative;background:#f8fafc;border:2px solid transparent}
 .gt .im{width:100%;aspect-ratio:1/1;border-radius:10px;display:grid;place-items:center;background:#fff;position:relative}
-.gt img{width:82%;height:82%;object-fit:contain}
+.gt .im{overflow:hidden}
 .gt .ord{position:absolute;left:6px;top:6px;font-size:11px;font-weight:800;color:#fff;background:#0f172a;border-radius:6px;padding:1px 5px}
 .gt .sz{position:absolute;right:6px;top:6px;font-size:11px;font-weight:800;background:#fff;border:1px solid #cbd5e1;border-radius:6px;padding:0 5px;color:#334155}
 .gt .n{font-size:22px;font-weight:800;margin-top:4px;line-height:1}
@@ -218,7 +218,9 @@ dialog::backdrop{background:#0f172a99;backdrop-filter:blur(2px)}
 .lgrid h4{margin:0 0 4px;font-size:12.5px;color:#64748b;font-weight:700}
 .lgrid p{margin:0;font-size:13.5px;overflow-wrap:anywhere;color:#1e293b}
 .warn{color:#b45309}
-.noimg{width:60%;height:60%;border-radius:50%}
+.noimg{width:60%;height:60%;border-radius:50%;display:block}
+.spr{display:block;background-image:url(img/atlas.webp);background-repeat:no-repeat}
+.gt .im .spr{width:82%;height:82%}.it .ti .spr{width:46px;height:46px}
 </style>
 <dialog id="dlg" aria-labelledby="dt" tabindex="-1">
 <div class="dh">
@@ -657,7 +659,7 @@ function render(){
   $('main').innerHTML=chs.length?chs.map((c,j)=>{const m=c.match(/^(.*) \((.*)\)$/);
     return `<div class="chap" id="ch${j}"><h2>${esc(m?m[2]:'')} · ${esc(m?m[1]:c)}</h2><span>${esc(D[by[c][0]].main)} · ${by[c].length} màn</span></div><div class="grid">${by[c].map(i=>{const d=D[i];
       return `<button class="c" data-i="${i}"><div class="cv"><canvas width="360" height="360" data-i="${i}"></canvas>${pl(d.pil)}</div><div class="b"><h3><b style="background:${DCOL[d.df]}">${d.lv}</b>${esc(d.t)}</h3><p>${esc(d.st)}</p><dl>
-        <dt>Goal</dt><dd class="gmini">${d.g.map((g,k)=>`<span><img src="${IMG(g.id)}" alt="" loading="lazy" style="border-color:${g.c}" onerror="this.style.background='${g.c}';this.removeAttribute('src')">×${g.n} <b>s${g.s}</b></span>`).join('')}</dd>
+        <dt>Goal</dt><dd class="gmini">${d.g.map((g,k)=>`<span><span class="gm" style="border-color:${g.c}">${imgTag(g.id,g.c,g.r)}</span>×${g.n} <b>s${g.s}</b></span>`).join('')}</dd>
         <dt>Support</dt><dd>${supSum(d)}</dd>
         <dt>Bom</dt><dd>${bombSum(d)}</dd></dl>
         <span class="meta">${esc(d.df)} · ${esc(d.k)} · timer ${esc(d.tm)} s · ${esc(d.map)}</span></div></button>`}).join('')}</div>`}).join(''):'<p>Không có màn nào khớp.</p>';
@@ -667,8 +669,11 @@ function render(){
 /* ---------- chi tiết ---------- */
 const MORE=[['Size thật (footprint → size ăn được)','sizeck'],['Đổi 24/12','chg'],['Bố cục','lay'],['Viền map','sil'],['Điểm nhấn','hero'],['Chồng / chứa','stack'],['Đồ lấp size 1–3','fill'],['Đồ cảnh & luật đặt','props'],['Goal rải các khu','spread'],['Khởi đầu (chi tiết)','start'],['Bộ chính','main'],['Bộ mượn','bor'],['Map','map'],['Bảng màu','pal'],['Tránh','av'],['Fun factor','fun'],['Ref tham khảo','ref'],['Support s1–s10 (v26)','sup'],['Bom v26 L/M/S','bomb']];
 const CHK=[['Kiểm tự động','ck'],['Đối chiếu Brief','bk'],['Bom (gợi ý Brief, chỉ tham khảo)','bb'],['Loại theo Brief (tham khảo)','bt'],['Trạng thái','stt']];
-const IMG=id=>`img/${encodeURIComponent(id)}.webp`;
-const imgTag=(id,col,alt)=>`<img src="${IMG(id)}" alt="${esc(alt||id)}" loading="lazy" onerror="this.outerHTML='<i class=&quot;noimg&quot; style=&quot;background:${col||'#cbd5e1'}&quot;></i>'">`;
+/* ảnh object: 1 tấm ghép img/atlas.webp + chỉ mục img/atlas.json (lấy từ Object Catalog) */
+let ATL=null;
+const imgTag=(id,col,alt)=>{const k=ATL&&ATL.ids[id];if(k==null)return `<i class="noimg" style="background:${col||'#cbd5e1'}" title="${esc(alt||id)}"></i>`;
+  const c=k%ATL.cols,r=Math.floor(k/ATL.cols);
+  return `<span class="spr" role="img" aria-label="${esc(alt||id)}" style="background-size:${ATL.cols*100}% ${ATL.rows*100}%;background-position:${(c/(ATL.cols-1)*100).toFixed(4)}% ${(r/(ATL.rows-1)*100).toFixed(4)}%"></span>`;};
 const XSVG='<svg viewBox="0 0 24 24" fill="none" stroke="#d62828" stroke-width="3.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>';
 const BNAME={L:'Bom lớn',M:'Bom vừa',S:'Bom nhỏ'};
 function tab(p){document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.p===p));document.querySelectorAll('#dlg .pane').forEach(e=>e.classList.toggle('on',e.id==='p_'+p));}
@@ -797,7 +802,7 @@ function mdToHtml(md){const e=s=>s.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;',
   return o+(inL?'</ul>':'');}
 fetch('CHANGELOG.md').then(r=>r.ok?r.text():'').then(t=>{if(!t)return;const v=t.match(/^## \[([^\]]+)\]/m);if(v)$('clVer').textContent='v'+v[1];$('clBody').innerHTML=mdToHtml(t);}).catch(()=>{});
 $('clBtn').addEventListener('click',()=>$('clDlg').showModal());$('clX').addEventListener('click',()=>$('clDlg').close());
-fetch('data.json').then(r=>r.json()).then(j=>{D=j;stats();render();fromHash()}).catch(()=>{$('main').innerHTML='<p>Không tải được dữ liệu.</p>'});
+Promise.all([fetch('data.json').then(r=>r.json()),fetch('img/atlas.json').then(r=>r.ok?r.json():null).catch(()=>null)]).then(([j,a])=>{D=j;ATL=a;stats();render();fromHash()}).catch(()=>{$('main').innerHTML='<p>Không tải được dữ liệu.</p>'});
 }
 </script>
 </body>

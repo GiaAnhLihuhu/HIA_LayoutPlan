@@ -14,7 +14,7 @@ Trang xem kế hoạch level L61–300 của Hunt It All (Hole Em All). Số lư
 - Goal card hiện ảnh từng goal theo thứ tự G1 → G4, kèm số lượng, size và vai trò.
 - Đồ phụ hiện theo từng size s1–s10: ảnh, số lượng, tên; đánh dấu vật chứa / mặt đỡ.
 - Thẻ ngoài trang chính cũng có ảnh goal nhỏ.
-- Ảnh nằm trong thư mục `img/` (1306 ảnh webp 96 px, ~3,5 MB), tải khi cần.
+- Ảnh gộp thành một tấm `img/atlas.webp` (1306 ô 96 px, 2,7 MB) kèm chỉ mục `img/atlas.json`; trình duyệt tải một lần rồi dùng lại.
 ### Đồ phụ gán ID thật
 - Mỗi size của v26 được gán 1–3 object thật, tổng đúng số lượng v26 ở 240/240 màn.
 - Thứ tự ưu tiên: đồ lấp đã ghi trong plan → theme chính → theme mượn → bộ chung. 94% lượt thuộc theme chính hoặc theme mượn.

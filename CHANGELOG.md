@@ -2,6 +2,79 @@
 
 Trang xem kế hoạch level L61–300 của Hunt It All (Hole Em All). Số lượng goal, size goal, support s1–s10, timer, bom và growth luôn bám **plan v26**.
 
+## [1.13.0] — 2026-12-25
+### Tìm lại gốc lỗi đè / vỡ hình (sửa tận gốc, bỏ cách "đẩy gỡ đè")
+- **Bỏ bước đẩy gỡ đè từng object** của 1.12 (chính nó làm màn khuôn vỡ thành đống tròn lộn màu).
+- **Màn khuôn (100 màn):** mỗi nhóm đặt qua `put()` theo kích thước thật — hình chật hơn đường kính thật thì giãn đều cả hình (giữ dáng); chạm cụm đã đặt thì dời **nguyên khối** tới chỗ trống gần nhất. Goal dùng đúng cỡ thật (bỏ kẹp 1,6 × chuẩn size).
+  - Ruộng rào: các hàng đồ to bên ngoài cộng dồn lần lượt trên / dưới (trước đây mọi nhóm bắt đầu cùng một hàng → chồng lên nhau); 1 hàng = 1 món, không xen kẽ lốm đốm.
+  - Tam giác lớn: ô tam giác đủ rộng, lưới so le đúng bước, dải chéo không nhồi quá số chỗ.
+  - Biểu tượng lớn: viền icon cách đúng nửa cỡ goal + nửa cỡ viền; ít khối vây hơn, gọn.
+  - Mandala: đồ chốt kéo sát khối mandala (hết dải đất dài ra góc trống); các mandala / xoắn đôi dựng xong mới dời về chỗ (không bị đẩy lệch lúc dựng).
+  - Đo trên code khuôn (ngưỡng 80% tổng bán kính): 20.049 cặp đè → 395; 0 ở sọc, khối, mandala, tam giác, đảo vành; còn ở ruộng rào 131, biểu tượng 106, xoắn ốc 78, đường mòn 72, tiểu cảnh 8.
+- **Layout thường:**
+  - Lỗi lớn: `supIds` **đổi ID của đồ đã ghép cụm** khi trong ô có lẫn đồ chưa ghép → món to hơn bị gán vào chỗ món nhỏ, màu lộn xộn, đè. Đã chặn: không bao giờ đổi ID đồ đã ghép.
+  - Ô mở màn, ô goal, ô chốt, ô hoạ tiết: bán kính ô tính từ số lượng × bước thật (theo món to nhất có thể nhận ở size đó); hình vẽ (vòng, vuông, hoa, sao, xoắn, tia…) **không bao giờ nén bước** — thiếu chỗ thì nới bán kính / thêm vòng ra ngoài. Vòng goal quanh ô mở màn nằm ngoài mép đồ mở màn.
+  - Khối hoạ tiết 3×3 rộng theo diện tích thật của goal + đồ lấp.
+  - Chốt cuối: mỗi cụm con là khối cứng; chạm goal / khối khác thì dời nguyên khối tới chỗ trống gần nhất.
+  - Bước cụm con theo cạnh lớn nhất (dài / rộng) của món; vòng tối thiểu đủ rộng; viền bông hoa không lấn nhuỵ.
+### Kiểm lại (cả 248 màn, mọi loại: goal–đồ phụ, đồ phụ–đồ phụ)
+- Đè sau cùng (tâm cách < 70% tổng bán kính, cả 248 màn): 669 cặp ở 61 màn (nhiều nhất L300 118; phần lớn là vật mỏng toả tia bị bộ kiểm coi như tròn).
+- Timer: 230/248 ≤ 95%; vượt: L285 1,39 · L300 1,26 · L159 1,19 · L199, L288 1,16 · L102 1,13 · L281 1,10 · 11 màn 0,96–1,04. Hồ: L184, L233, L236, L253, L279. Đảo nối cầu: 2 màn.
+- Đã xem bằng mắt cả 248 màn qua bảng ảnh thu nhỏ.
+- Giống nhau ≥ 0,8: L126–L70, L199–L109, L201–L176, L248–L79 (ruộng rào cùng kiểu).
+
+## [1.12.0] — 2026-12-24
+### Bỏ nén — object đúng kích thước thật, cụm không đè nhau (sửa "layout nổ" của 1.11)
+- 1.11 giữ ô lưới cỡ cũ nhưng nội dung ghép cụm to hơn 2–5 lần, nên đã **thu khoảng cách object còn ~50%** để nhét vừa → cụm tràn sang nhau, vào Unity sẽ đè / nổ physics. Bỏ hoàn toàn việc nén này.
+- Ghép cụm trước (toạ độ thật), rồi xếp ô theo hàng: hàng thẳng, ô gương trái–phải cùng rộng (đối xứng), khe giữa các ô đều nhau 1,6–3 u (màn gấp timer 1,2 u). Đã thử lưới bảng cứng như bản cũ nhưng ô goal bị chừa trống to, sinh hồ và vượt timer nên không dùng.
+- **Chia đồ phụ theo diện tích thật** (không theo số lượng): ô đồ to nhận ít món hơn, các ô gần cỡ nhau (trước đây ô bí ngô / máy kéo / silo rộng 80–120 u, ô khác 20 u).
+- Xếp cụm con trong ô: tham lam gọn quanh tâm khối (không kéo thành dải); khe giữa cụm con ≥ 1,3 u; hai cụm con cùng món thêm 0,9 u để mắt tách được.
+### Cụm con gọn, có hình rõ (bỏ kiểu "rắc confetti")
+- Luống tròn = **lưới tổ ong khít** (trước: các vòng lệch nhịp nhìn lộn xộn).
+- "Điểm xuyết": món phụ làm **lõi giữa** luống / lõi mỗi khóm (trước: rải theo số thứ tự, nhìn như rắc ngẫu nhiên).
+- Mỗi ô 1 tiểu cảnh (≥ 7 lõi mới tách 2); khóm quanh lõi chỉ khi ≥ 12 món, khóm là đĩa khít, cách lõi và cách nhau đủ xa; nửa vòng "chừa mặt trước" chỉ với vật vây to (≥ 2,2 u), nhiều món thì thành nhiều cung; điểm xuyết thành vòng khít.
+- Sửa đè trong cụm: viền bông hoa (cách cánh đúng nửa pitch), dây leo thừa → vòng ngoài, tia toả không dồn ở tâm, lưới xen 2 món theo món to hơn, đồ đậu trên đỉnh chỉ khi đủ nhỏ.
+- Bỏ biến thể **xoay 45°** (hàng cụm lệch chéo nhìn rối); 19 màn đổi sang biến thể khác (xoay 90°, đổi viền, co / giãn ngang).
+- Hồ: chỉ dời cụm con vào hồ khi chỗ mới không đè đồ / goal.
+### Bom "cầu kỳ" cho màn Hard+ vì bom (32 màn pressure Bomb / Combo)
+- 4 kiểu, xoay vòng trong màn: **trên mặt vật** (ăn vật đỡ là bom rơi xuống) · **trên đỉnh chồng cao** · **khuất sau vật cao** (phía xa camera) · **sát mép cụm goal** (vừa đủ khe né).
+- Luật cứng: không đặt trên / chạm goal; mép goal cách bom ≥ bán kính hố lúc bom còn nguy hiểm + 0,6 u (né được); cách hố lúc vào ≥ 14 u; giữ vùng tiến độ a–b của v26.
+- Kết quả 201 quả: 139 sát mép goal, 24 khuất sau vật cao, 16 trên mặt vật, 22 quả giữ chỗ khe nền cũ (quanh đó không có chỗ đạt luật); chưa có quả nào đạt điều kiện "đỉnh chồng cao".
+- Trên map: ▲ = trên mặt / đỉnh chồng, vòng nét đứt = khuất, chấm dưới = sát goal; thẻ Bom ghi số quả từng kiểu; JSON xuất có y (độ cao) và role `bomb_L_on`…
+### Zoom map trong thẻ level
+- Cuộn chuột / chụm 2 ngón để zoom quanh con trỏ (tới ×10), kéo để di chuyển, bấm đúp phóng to, nút + − ⤢. Ký hiệu bom giữ cỡ khi zoom.
+### Màn khuôn (100 màn: khối, ruộng rào, sọc, mandala, sao…)
+- Đoạn xếp riêng của màn khuôn vẫn còn nén kiểu cũ → 74/100 màn có object đè nhau (~17.500 cặp, có cả goal đè đồ phụ). Thêm bước **gỡ đè theo kích thước thật**: đẩy cặp đè ra (goal ít bị đẩy hơn để giữ hình khuôn), đồ trên mặt / trong lòng / tầng chồng đi theo vật đỡ, rồi tính lại đất. Còn 311 cặp ở 8 màn (L79, L154, L176, L131, L199…).
+### Không còn cụm lẻ xa
+- Ô hoặc nhóm ô cách khối chính > 2 khe được kéo về sát khối chính (không đè ô khác). Trước đây (vd L265) một ô lẻ ở xa khiến GroundGenerator phải nối một dải đất dài, đường đi rất khó.
+- Đất vẽ trên trang mô phỏng đúng GroundGenerator của Unity (lưới 16 u, nối đảo bằng BFS).
+### Kiểm lại
+- 248 màn: 236 màn đường đi ≤ 95% timer; 12 màn vượt (L285 1,29 · L279 1,18 · L161 1,09 · L298 1,07 · L295, L300 1,05 · L294 1,04 · L241 1,01 · L197, L199, L169, L291 0,96–0,98); hồ: L119, L253; không màn nào có đảo rời.
+- Giống nhau: 3 cặp màn khuôn cùng kiểu còn ≥ 0,8 (L199–L109 0,85, L217–L258 0,82, L286–L218 0,81).
+
+## [1.11.0] — 2026-12-24
+### Cụm con có nghĩa, có tư thế (thay cho "lấp đủ cụm")
+- Trước đây: mỗi ô xếp hết món này tới món kia cho đủ số (vd L97 vườn trà: 15 hoa rồi tới ghế đẩu, sushi set nằm chung hàng với hoa).
+- Giờ mỗi ô (148 màn layout mặc định, 1.605 ô) được chia thành 1–5 **cụm con**, mỗi cụm con có ý nghĩa riêng:
+  - **Tiểu cảnh**: món to làm lõi; món nhỏ có liên quan vây vòng / khóm 3–4 / nửa vòng, đậu trên đỉnh, tựa nghiêng, toả tia, bay vòng phía trên.
+  - **Vật mang đồ**: ghế, khay, bàn, thùng… mỗi chiếc đặt đồ nhỏ trên mặt (y = mặt) hoặc trong lòng (y = đáy lòng).
+  - **Viền bao luống**: món to xếp viền quanh luống tròn món nhỏ cùng họ.
+  - **Ghép hình** (học từ level mẫu): cây ghép (nửa quả chồng làm thân, miếng / lát xoè làm tán chúc xuống 25°), bông hoa (5–6 cánh lấp đầy, viền quả nhỏ, nhuỵ là cột chồng), arch lật ngửa làm nôi / dựng nghiêng thành vòm (khi màn có arch).
+  - **Chồng**: cột (≤ 8 tầng), tháp xoắn, kim tự tháp — chỉ với vật mặt phẳng chồng được.
+  - Kiểu đơn: luống tròn / khóm điểm xuyết, cụm nhỏ, đường cong, chữ V, vòng đồng tâm, lưới so le, lưới xen 2 món, hàng song song cùng hướng.
+- **Chọn món theo nghĩa**: mỗi object được gắn họ (hoa, chim, đồ trà, sushi, gia súc, nông cụ…) và cảnh (vườn, trà đạo, biển, nông trại…). Mỗi khu câu chuyện có họ ưu tiên (vd "hồ cá" → sinh vật biển, "đình trà" → đồ trà + sushi, "đồi hoa" → hoa / cây / trang trí vườn). Một ô không trộn cảnh không hợp nhau; cụm kề không lặp món.
+- **Tư thế object**: mỗi object có độ cao y, hướng xoay ry, lật rx, nghiêng rz. Vật dài nằm theo hướng (tia, hàng); vật bay lơ lửng (y ≈ 2,5–5 u); dụng cụ tựa 22°; đồ trên mặt / trong lòng đúng độ cao vật đỡ.
+- Trên map: vật dài vẽ thành thanh theo hướng xoay, vật bay có bóng + viền chấm, đồ trên mặt viền trắng, chồng ≥ 3 tầng có nhãn ×n. Thẻ "Cụm đồ phụ" liệt kê từng cụm con và mô tả tư thế.
+- Nút **Tải JSON bố trí** (tab Bố trí): xuất id, x, y (cao), z, rx, ry, rz theo toạ độ Unity (hố ở gốc) để dựng màn.
+### Kiểm xếp chồng / vật chứa
+- Vật chứa chỉ chứa đồ vừa lòng (cạnh ngắn ≤ cạnh ngắn lòng, cạnh dài ≤ cạnh dài lòng), tối đa 2 lớp; vật đỡ phải có mặt phẳng; đồ bay không làm đồ bên trong; vật chứa không dùng làm đồ lấp rỗng.
+- Chồng chỉ với vật mặt phẳng; chấm trùng chỗ ở layout lớn: cùng món chồng được thì thành chồng thật, còn lại dời ra.
+- Kết quả: 663 chồng, 1.000 đồ trên mặt, 2.656 đồ trong lòng đã kiểm; còn ~75 trường hợp lẻ (ghi trong trả lời).
+### Danh sách đồ phụ = map
+- Roster (thẻ màn + CSV) lấy thẳng từ object đã ghép trên map, tổng mỗi size đúng v26.
+### Kiểm lại
+- 248 màn: đường đi ≤ 94,1% timer, không hồ, không đảo rời. Giống nhất 0,799. Đổi biến thể cho L92, L128, L141, L145, L185, L221, L268, L281, L298, L299, L300.
+
 ## [1.10.0] — 2026-12-24
 ### Cụm đồ phụ xếp có chủ đích
 - Trước đây: mỗi cụm trên map lấy object theo thứ tự danh sách đồ phụ cho đủ số lượng, nên một cụm hay trộn 5–7 món không liên quan, không có kiểu xếp nào rõ ràng.

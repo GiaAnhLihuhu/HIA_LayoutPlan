@@ -2,6 +2,16 @@
 
 Trang xem kế hoạch level L61–300 của Hunt It All (Hole Em All). Số lượng goal, size goal, support s1–s10, timer, bom và growth luôn bám **plan v26**.
 
+## [1.7.0] — 2026-12-24
+### Xem vị trí từng object trên map
+- Trong thẻ màn, bấm vào một goal, một đồ phụ hoặc một loại bom: map chỉ làm nổi các vị trí của object đó (viền hồng), mọi thứ khác mờ đi. Thanh phía trên map ghi tên object và số vị trí; bấm "Hiện tất cả" hoặc bấm lại object để bỏ chọn.
+- Đồ phụ: layout chỉ biết size của từng chấm, nên trang gán object cụ thể theo tỉ lệ số lượng trong cùng size, mỗi object một vùng liền. Đây là **vị trí dự kiến**, khi dựng màn có thể khác.
+### Phân trang đồ phụ
+- Danh sách đồ phụ chia trang theo nhóm size (tối đa 3 size hoặc 9 object mỗi trang), có nút ‹ › và nút nhảy tới nhóm size.
+### Vùng camera lúc vào màn
+- Nút "Camera đầu màn": tô tối phần ngoài khung hình, để sáng phần người chơi thấy ngay khi vào màn, kèm ô phóng to ở góc map.
+- Tính từ `Gameplay Camera Settings.asset` trong project: camera cách hố (0, 33,5, −20,5), nghiêng 58,5°, FOV dọc 26° ở size 1; màn hình dọc 9:19,5. Vùng thấy được trên mặt đất là hình thang khoảng 8–10 u ngang × 22 u dọc (từ 9 u phía dưới hố tới 12 u phía trên).
+
 ## [1.6.0] — 2026-12-24
 ### Đất và đường đi đúng như Unity
 - Đã đọc `GroundGenerator.cs`, `LevelBehavior.cs`, `PlayerBehavior.cs` trong project. Đất tính giống hệt game:

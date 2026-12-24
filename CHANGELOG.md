@@ -2,6 +2,35 @@
 
 Trang xem kế hoạch level L61–300 của Hunt It All (Hole Em All). Số lượng goal, size goal, support s1–s10, timer, bom và growth luôn bám **plan v26**.
 
+## [1.5.0] — 2026-12-24
+### Layout lớn / độc lạ (98 màn)
+- Thêm 10 kiểu layout rút từ ảnh mẫu: Sọc dài (13), Ruộng rào (12), Khối dày (11), Ô khung trưng bày (11), Mandala vòng tròn (11), Tam giác lớn (10), Đảo vành trống giữa (10), Xoắn ốc (7), Biểu tượng khổng lồ (7), Đường mòn dẫn vào sân (6).
+- Chọn màn đổi:
+  - Relief: cả 53 màn, ưu tiên đẹp, lạ và dễ ăn;
+  - Normal: 2 màn mỗi chương (31 màn);
+  - Hard trở lên: tối đa 1 màn mỗi chương (14 màn), chỉ ở màn mà layout mặc định dùng ≤ 60% timer.
+- Cùng một kiểu cách nhau ≥ 6 màn; hai màn liền nhau không cùng kiểu. Kiểu độc lạ (biểu tượng, xoắn ốc) tối đa 7 màn.
+- Kiểu được chọn theo theme và pillar: ruộng rào cho vườn, sân thể thao; ô trưng bày cho quầy hàng; sọc dài cho kệ, văn phòng; tam giác cho tiệc; đường mòn cho màn Exploration.
+### Map trống giữa (25 màn)
+- Tính theo công thức sinh đất của Unity (GroundGenerator): lưới 16 u; một điểm thành đất nếu cách object hoặc điểm xuất phát gần nhất ≤ 16 u.
+- Lòng trống giữa các object ≥ 72 u thì Unity sinh biển ở giữa. Hố luôn đặt trên vành, vì điểm xuất phát cũng tính là đất.
+- Gồm: đảo vành, khối dày và ô khung 12 ô bỏ trống khối 2×2 giữa, sọc dài có lòng trống. Màn: 88, 108, 109, 124, 126, 150, 159, 182, 203, 219, 223, 229, 230, 232, 242, 244, 245, 257, 262, 263, 270, 278, 279, 288, 290.
+- Trên sơ đồ, đất được vẽ đúng theo ô 16 u, nền xanh nhạt là biển.
+### Số lượng
+- Relief: không bám sát plan. Tổng giảm 11–15%; số lượng làm tròn theo hình (bội số 4 / 8); 1/3 đồ phụ size ≥5 chuyển xuống size 2–3 cho dễ ăn.
+- Normal: làm tròn theo bội số của hình, lệch ≤ 10% (thực tế ±1%).
+- Hard trở lên: giữ đúng v26.
+- Goal card hiện số dựng, kèm số v26 khi có khác.
+- CSV plan thêm 5 cột (58 cột): Layout lớn (kiểu), Map trống giữa, Mô tả layout lớn, Số lượng dựng, Ghi chú điều chỉnh.
+### Kiểm tra
+- 98/98 màn đặt đủ đúng số object.
+- Đường đi tối ưu ước tính: trung bình 51% timer, cao nhất 94%. Màn nào vượt timer đã được đổi sang kiểu gọn hơn.
+- Bom vẫn theo v26 (loại, size nguy hiểm, % tiến trình, cạnh goal).
+### Trang xem
+- Thẻ có nhãn ◆ tên kiểu layout. Bộ lọc thêm "Layout lớn / độc lạ" và "Map trống giữa".
+- Thẻ chi tiết có mục Layout lớn (mô tả, điểm xuất phát, ghi chú điều chỉnh số lượng).
+- Tấm ảnh ghép cập nhật 1321 object (thêm đồ phụ mới).
+
 ## [1.4.0] — 2026-12-24
 ### Thẻ chi tiết màn (làm lại)
 - Header gọn: ô số màn theo màu độ khó, tên màn, các nhãn ngắn (độ khó, pillar, timer, số object, kiểu, map); nút trước / sau / đóng dạng biểu tượng.

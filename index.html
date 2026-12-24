@@ -86,7 +86,15 @@ header p{margin:6px 0 0;max-width:70ch}
 .bar select{height:44px;padding:0 10px;border:2px solid var(--line);border-radius:8px;background:var(--card)}
 .bar .n{font-size:14px;color:var(--mut)}
 .jump{display:flex;gap:6px;overflow-x:auto;padding:8px 0 2px}
-.jump a{flex:none;font-size:13px;padding:4px 10px;border-radius:99px;background:var(--pk);color:var(--ink);text-decoration:none;white-space:nowrap}
+.jump a{flex:none;font-size:13px;padding:4px 10px;border-radius:99px;background:var(--pk);color:var(--ink);text-decoration:none;white-space:nowrap;cursor:pointer}
+.jump a[aria-current=true]{background:#0f172a;color:#fff}
+.lpager{display:flex;align-items:center;justify-content:center;gap:10px;margin:22px 0 8px;flex-wrap:wrap}
+.lpager button{height:40px;padding:0 16px;border-radius:10px;border:1px solid #cbd5e1;background:#fff;font-weight:700;font-size:14px;color:#0f172a;cursor:pointer}
+.lpager button:disabled{opacity:.35;cursor:default}
+.lpager span{font-size:14px;color:#475569}
+.it .inn{display:flex;align-items:center;justify-content:center;gap:3px;margin-top:4px;font-size:10.5px;font-weight:700;color:#6d28d9;background:#f5f3ff;border-radius:6px;padding:2px 3px;line-height:1.1}
+.it .inn.d{color:#0369a1;background:#f0f9ff}
+.it .inn .spr,.it .inn .noimg{width:18px;height:18px;flex:none}
 </style>
 <div class="bar"><div class="wrap">
 <input id="q" type="search" placeholder="Tìm số màn, tên, object…">
@@ -253,7 +261,7 @@ button.it,button.gt{font:inherit;color:inherit;width:100%;display:block}
    <div class="maptools">
     <label class="sw"><input type="checkbox" id="rt"><span class="tr"></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="18" r="2.2"/><circle cx="19" cy="6" r="2.2"/><path d="M7 17c5-1 2-8 7-9.5 1.3-.4 2.4-.6 3-.5"/></svg>Đường đi tối ưu</label>
     <label class="sw"><input type="checkbox" id="camv"><span class="tr"></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8h3l2-3h8l2 3h3v11H3z"/><circle cx="12" cy="13" r="3.5"/></svg>Camera đầu màn</label>
-    <div class="lg"><span><i style="background:#111"></i>Hố</span><span><i style="background:#e2574c;box-shadow:0 0 0 3px #e2574c44"></i>Goal</span><span><i style="background:#9aa3ad"></i>Đồ phụ</span><span><b style="color:#d62828">✕</b> Bom</span></div>
+    <div class="lg"><span><i style="background:#111"></i>Hố</span><span><i style="background:#e2574c;box-shadow:0 0 0 3px #e2574c44"></i>Goal</span><span><i style="background:#9aa3ad"></i>Đồ phụ</span><span><b style="color:#d62828">✕</b> Bom</span><span><i style="background:#ede9fe;border:2px solid #7c3aed;border-radius:3px"></i>Vật chứa (có đồ trong)</span><span><i style="background:#e0f2fe;border:2px solid #0369a1;border-radius:3px"></i>Vật đỡ (có đồ trên)</span></div>
    </div>
    <div class="focusbar" id="fbar"></div>
    <canvas id="big" width="680" height="680"></canvas>
@@ -415,7 +423,7 @@ const CACHE={};
 const STARTCOL=[['#f2a65a','#7cc6b4','#e57a9a'],['#f6c85f','#6fa8dc','#9fd17a'],['#c9a0dc','#f4a261','#6cc4c0'],['#ef8f7a','#8fc1e3','#f7d07a'],['#9ad1a6','#f29e8e','#a7a3e0']];
 function makeLayout(d){
   if(CACHE[d.lv])return CACHE[d.lv];
-  if(d.arch)return CACHE[d.lv]=makeArch(d);
+  if(d.arch)return CACHE[d.lv]=contize(makeArch(d),d);
   const VV=d.var||{},rnd=rng(d.lv*7919+13+(VV.seed||0)*104729),sil=VV.sil||d.sil.split(';')[0].trim(),hard=/Hard|Extreme/.test(d.df),kind=d.k==='Kể chuyện'?'Kể chuyện':'Hoa văn';
   const g1=d.g[0],g2=d.g[1]||null,fin=d.g.slice(2);
   // đồ phụ theo size
@@ -596,7 +604,7 @@ function makeLayout(d){
   L.cen=[...Array(nz)].map((_,i)=>{const Z=cells.filter(t=>t.z==i);if(!Z.length)return[0,0];const mx=Z.reduce((a,t)=>a+t.x,0)/Z.length,my=Z.reduce((a,t)=>a+t.y,0)/Z.length;const t=Z.slice().sort((p,q)=>Math.hypot(p.x-mx,p.y-my)-Math.hypot(q.x-mx,q.y-my))[0];return[t.x,t.y];});
   if(VV.rot||VV.st)xformLayout(L,VV.rot||0,VV.st||1,!(VV.rot%90)||!VV.rot);
   unityGround(L);
-  return CACHE[d.lv]=L;
+  return CACHE[d.lv]=contize(L,d);
 }
 /* ---------- biến thể: xoay / giãn toàn bộ layout quanh tâm ---------- */
 function xformLayout(L,rot,st,grid){
@@ -610,6 +618,15 @@ function xformLayout(L,rot,st,grid){
   if(L.walls)L.walls=L.walls.map(([p,q,r,s])=>[...T(p,q),...T(r,s)]);
   if(grid&&L.cells.length){const mx=Math.min(...L.cells.map(t=>t.x)),my=Math.min(...L.cells.map(t=>t.y));L.cells.forEach(t=>{t.c=Math.round((t.x-mx)/L.S);t.r=Math.round((t.y-my)/L.S);});}
 }
+/* vật chứa / vật đỡ: dời k chấm đồ size 1 (đúng object bên trong) vào lòng / lên mặt mỗi vật */
+function contize(L,d){if(L._cz)return L;L._cz=1;const CI={};(d.sr||[]).forEach(o=>o.it.forEach(it=>{if((it[2]==='c'||it[2]==='d')&&it[3])CI[it[0]]={k:it[2],inId:it[3],n:it[4]||3};}));
+  if(!Object.keys(CI).length)return L;const sid=supIds(L,d),used=new Set(),S1=[];L.sups.forEach((q,j)=>{if(q.s===1)S1.push(j);});const DEN={};S1.forEach(j=>{const q=L.sups[j];let n=0;for(const m of S1){const z=L.sups[m];if(Math.abs(z.x-q.x)<5&&Math.abs(z.y-q.y)<5)n++;}DEN[j]=n;});
+  L.sups.forEach((o,i)=>{const c=CI[sid[i]];if(!c)return;o.cont=c.k;used.add(i);
+    const R=Math.max(.5,Math.min(FP[o.s]*.42,o.rm||99))*.55;const pool=[],hx=L.hole.x,hy=L.hole.y;L.sups.forEach((q,j)=>{if(q.s===1&&!q.cont&&!q.inC&&!used.has(j)&&Math.hypot(q.x-hx,q.y-hy)>16){const dd=Math.hypot(q.x-o.x,q.y-o.y);pool.push([j,dd<=30?dd:1000-(DEN[j]||0)]);}});
+    pool.sort((a,b)=>a[1]-b[1]);pool.slice(0,c.n).forEach(([j],t)=>{const q=L.sups[j],a=t/c.n*Math.PI*2;used.add(j)
+      if(sid[j]!==c.inId){const sw=L.sups.findIndex((z,m)=>z.s===1&&sid[m]===c.inId&&!z.inC&&!used.has(m));if(sw>=0)sid[sw]=sid[j];sid[j]=c.inId;}
+      q.ox=q.x;q.oy=q.y;q.x=o.x+(c.n>1?Math.cos(a)*R:0);q.y=o.y+(c.n>1?Math.sin(a)*R:0);q.inC=1;q.cid=sid[i];q.lock=Math.max(1,o.s-1);q.rm=Math.min(q.rm||99,R*.55);});});
+  return L;}
 window.__lay=d=>{delete CACHE[d.lv];return makeLayout(d);};window.__FP=FP;
 /* ---------- đất theo GroundGenerator.cs (Unity): lưới 16 u, nới 20 u, bán kính 16 u, nối đảo bằng BFS ---------- */
 function unityGround(L,extra){
@@ -947,7 +964,7 @@ function makeArch(d){
 const GROW=[0,8,30,38,145,205,515,795,1560,2155,3500],PTS=[1,3,3,9,9,15,15,20,20,25,25];
 function computeRoute(L,d){
   if(L.route)return L.route;
-  const items=[];L.goals.forEach(o=>items.push({x:o.x,y:o.y,s:(d.g[o.gi].e||d.g[o.gi].s),tag:d.g[o.gi].s,goal:1}));L.sups.forEach(o=>items.push({x:o.x,y:o.y,s:o.s,tag:o.s}));
+  const items=[];L.goals.forEach(o=>items.push({x:o.x,y:o.y,s:(d.g[o.gi].e||d.g[o.gi].s),tag:d.g[o.gi].s,goal:1}));L.sups.forEach(o=>items.push({x:o.ox??o.x,y:o.oy??o.y,s:o.lock||o.s,tag:o.s}));
   const cl=L.cells.map(t=>({x:t.x,y:t.y,it:[]}));
   items.forEach(it=>{let b=null,bd=1e9;for(const c of cl){const dd=Math.abs(c.x-it.x)+Math.abs(c.y-it.y);if(dd<bd){bd=dd;b=c;}}b.it.push(it);});
   const G=L.gnd,H=G.gh,idx=(gx,gy)=>gx*H+gy;
@@ -1009,7 +1026,9 @@ function draw(cv,d,full,opt){
   // đồ phụ: mờ đi để goal nổi
   let RRF=0;const F=opt.focus||null,DIM=.16,sid=F&&F.t==='s'?supIds(L,d):null,FH=[];
   x.globalAlpha=F?DIM:opt.route?.45:.8;
-  L.sups.forEach((o,i)=>{const m=sid&&sid[i]===F.id;if(m){FH.push([o.x,o.y,rr(o)]);return;}circ(x,X(o.x),Y(o.y),rr(o));x.fillStyle=o.col||supCol[Math.min(6,o.s-1)];x.fill();});
+  const supDot=(o,fill)=>{if(o.cont){const r=rr(o)*1.05;x.beginPath();x.roundRect(X(o.x)-r,Y(o.y)-r,2*r,2*r,r*.3);x.fillStyle=o.cont==='c'?'#ede9fe':'#e0f2fe';x.fill();x.lineWidth=Math.max(1.2,r*.18);x.strokeStyle=o.cont==='c'?'#7c3aed':'#0369a1';x.stroke();}else{circ(x,X(o.x),Y(o.y),rr(o));x.fillStyle=fill||o.col||supCol[Math.min(6,o.s-1)];x.fill();}};
+  const sidAll=supIds(L,d),order=L.sups.map((o,i)=>i).sort((a,b)=>(L.sups[a].inC?1:0)-(L.sups[b].inC?1:0));
+  order.forEach(i=>{const o=L.sups[i],m=sid&&(sid[i]===F.id||(o.inC&&o.cid===F.id));if(m){FH.push([o.x,o.y,rr(o),o]);return;}const sa=x.globalAlpha;if(o.cont||o.inC)x.globalAlpha=F?DIM:1;supDot(o);x.globalAlpha=sa;});
   x.globalAlpha=F?DIM:1;
   L.cores.forEach(o=>{const r=Math.max(3,Math.min(FP[o.s]*.5,L.S*.2)*sc);x.lineWidth=Math.max(1.2,W/320);x.strokeStyle='#5b4fc4';x.fillStyle='rgba(255,255,255,.6)';x.beginPath();x.rect(X(o.x)-r,Y(o.y)-r,2*r,2*r);x.fill();x.stroke();});
   // goal giấu trong vật chứa (Hard+)
@@ -1023,9 +1042,9 @@ function draw(cv,d,full,opt){
   x.globalAlpha=1;
   if(F){
     const ring=(cx,cy,r)=>{circ(x,cx,cy,r+Math.max(3,W/170));x.lineWidth=Math.max(2,W/260);x.strokeStyle='#ff006e';x.stroke();};
-    if(F.t==='s')FH.forEach(([a,b,r])=>{ring(X(a),Y(b),r);circ(x,X(a),Y(b),r);x.fillStyle=F.c||'#475569';x.fill();x.lineWidth=1;x.strokeStyle='#fff';x.stroke();});
+    if(F.t==='s')FH.forEach(([a,b,r,o])=>{if(!(o&&o.inC&&o.cid===F.id&&sid[L.sups.indexOf(o)]!==F.id))ring(X(a),Y(b),r);if(o&&o.cont)supDot(o);else{circ(x,X(a),Y(b),r);x.fillStyle=F.c||'#475569';x.fill();x.lineWidth=1;x.strokeStyle='#fff';x.stroke();}});
     if(F.t==='g')L.goals.forEach(o=>{if(!gOn(o))return;const g=d.g[o.gi],r=Math.max(2.4,o.f*sc*(o.big?.5:.46));ring(X(o.x),Y(o.y),r);if(o.big){x.beginPath();x.roundRect(X(o.x)-r,Y(o.y)-r,2*r,2*r,r*.25);}else circ(x,X(o.x),Y(o.y),r);x.fillStyle=g.c;x.fill();x.lineWidth=Math.max(1,r*.3);x.strokeStyle='#fff';x.stroke();});
-    RRF=F.t==='s'?FH.length:F.t==='g'?L.goals.filter(gOn).length:L.bombs.filter(b=>!F.bt||F.bt===b.t).length;}
+    RRF=F.t==='s'?FH.filter(h=>!(h[3]&&h[3].inC&&h[3].cid===F.id&&sid[L.sups.indexOf(h[3])]!==F.id)).length:F.t==='g'?L.goals.filter(gOn).length:L.bombs.filter(b=>!F.bt||F.bt===b.t).length;}
   if(F)x.globalAlpha=DIM;
   if(L.kind==='Kể chuyện'&&L.nz>1&&full&&!opt.route){x.setLineDash([W/90,W/120]);x.strokeStyle=dark?'rgba(255,255,255,.8)':'rgba(20,20,20,.6)';x.lineWidth=Math.max(1.5,W/260);x.beginPath();x.moveTo(X(L.hole.x),Y(L.hole.y));L.cen.forEach(([cx,cy],i)=>i&&x.lineTo(X(cx),Y(cy)));x.stroke();x.setLineDash([]);}
   if(L.hero)star(x,X(L.hero.x),Y(L.hero.y),Math.max(5,W/44));
@@ -1067,22 +1086,32 @@ function match(d){
   if(q){if(/^\d+$/.test(q))return String(d.lv).startsWith(q);return (d.t+' '+d.st+' '+d.g.map(g=>g.id).join(' ')+' '+d.map).toLowerCase().includes(q);}
   return true;
 }
-function render(){
+let LPG=0,PAGES=[];
+const PER=24;
+function filtering(){return !!($('q').value.trim()||$('fd').value||$('fk').value||$('fp').value);}
+function render(keep){
   io.disconnect();
   shown=D.map((d,i)=>i).filter(i=>match(D[i]));
   $('cnt').textContent=`${shown.length}/${D.length} màn`;
-  const by={};shown.forEach(i=>(by[D[i].ch]??=[]).push(i));
-  const chs=Object.keys(by);
-  $('jump').innerHTML=chs.map((c,j)=>`<a href="#ch${j}">${esc(c.replace(/ \(.*/,''))}</a>`).join('');
-  $('main').innerHTML=chs.length?chs.map((c,j)=>{const m=c.match(/^(.*) \((.*)\)$/);
-    return `<div class="chap" id="ch${j}"><h2>${esc(m?m[2]:'')} · ${esc(m?m[1]:c)}</h2><span>${esc(D[by[c][0]].main)} · ${by[c].length} màn</span></div><div class="grid">${by[c].map(i=>{const d=D[i];
+  const chOf=i=>D[i].ch,chs=[...new Set(shown.map(chOf))];
+  if(filtering()){PAGES=[];for(let k=0;k<shown.length;k+=PER)PAGES.push(shown.slice(k,k+PER));}
+  else PAGES=chs.map(c=>shown.filter(i=>chOf(i)===c));
+  if(!keep)LPG=0;LPG=Math.max(0,Math.min(LPG,PAGES.length-1));
+  const pgOf=c=>PAGES.findIndex(p=>p.some(i=>chOf(i)===c));
+  $('jump').innerHTML=chs.map(c=>{const pg=pgOf(c);return `<a data-pg="${pg}" aria-current="${filtering()?PAGES[LPG]&&PAGES[LPG].some(i=>chOf(i)===c):pg===LPG}">${esc(c.replace(/ \(.*/,''))}</a>`;}).join('');
+  const page=PAGES[LPG]||[],by={};page.forEach(i=>(by[chOf(i)]??=[]).push(i));
+  const cnum=c=>shown.filter(i=>chOf(i)===c).length;
+  const pager=PAGES.length>1?`<nav class="lpager" aria-label="Phân trang danh sách màn"><button data-lp="${LPG-1}" ${LPG?'':'disabled'}>‹ ${filtering()?'Trang trước':'Chương trước'}</button><span>${filtering()?`Trang ${LPG+1}/${PAGES.length}`:`Chương ${LPG+1}/${PAGES.length}`} · L${D[page[0]]?.lv}–L${D[page[page.length-1]]?.lv}</span><button data-lp="${LPG+1}" ${LPG<PAGES.length-1?'':'disabled'}>${filtering()?'Trang sau':'Chương sau'} ›</button></nav>`:'';
+  $('main').innerHTML=page.length?pager+Object.keys(by).map((c,j)=>{const m=c.match(/^(.*) \((.*)\)$/);
+    return `<div class="chap" id="ch${j}"><h2>${esc(m?m[2]:'')} · ${esc(m?m[1]:c)}</h2><span>${esc(D[by[c][0]].main)} · ${cnum(c)} màn</span></div><div class="grid">${by[c].map(i=>{const d=D[i];
       return `<button class="c" data-i="${i}"><div class="cv"><canvas width="360" height="360" data-i="${i}"></canvas>${pl(d.pil)}${d.arch?`<span class="ab">◆ ${esc(ARCHN[d.arch.arch])}${d.arch.hollow?' · trống giữa':''}</span>`:''}</div><div class="b"><h3><b style="background:${DCOL[d.df]}">${d.lv}</b>${esc(d.t)}</h3><p>${esc(d.st)}</p><dl>
         <dt>Goal</dt><dd class="gmini">${d.g.map((g,k)=>`<span><span class="gm" style="border-color:${g.c}">${imgTag(g.id,g.c,g.r)}</span>×${gn(d,k)} <b>s${g.s}</b></span>`).join('')}</dd>
         <dt>Support</dt><dd>${supSum(d)}</dd>
         <dt>Bom</dt><dd>${bombSum(d)}</dd></dl>
-        <span class="meta">${esc(d.df)} · ${d.arch?'Layout lớn':esc(d.k)} · timer ${esc(d.tm)} s · ${esc(d.map)}</span></div></button>`}).join('')}</div>`}).join(''):'<p>Không có màn nào khớp.</p>';
+        <span class="meta">${esc(d.df)} · ${d.arch?'Layout lớn':esc(d.k)} · timer ${esc(d.tm)} s · ${esc(d.map)}</span></div></button>`}).join('')}</div>`}).join('')+pager:'<p>Không có màn nào khớp.</p>';
   document.querySelectorAll('.c canvas').forEach(cv=>io.observe(cv));
 }
+function goPage(p){if(p<0||p>=PAGES.length)return;LPG=p;render(true);const t=$('main').getBoundingClientRect().top+scrollY-130;scrollTo({top:Math.max(0,t),behavior:'smooth'});}
 
 /* ---------- chi tiết ---------- */
 const MORE=[['Size thật (footprint → size ăn được)','sizeck'],['Đổi 24/12','chg'],['Bố cục','lay'],['Viền map','sil'],['Điểm nhấn','hero'],['Chồng / chứa','stack'],['Đồ lấp size 1–3','fill'],['Đồ cảnh & luật đặt','props'],['Goal rải các khu','spread'],['Khởi đầu (chi tiết)','start'],['Bộ chính','main'],['Bộ mượn','bor'],['Map','map'],['Bảng màu','pal'],['Tránh','av'],['Fun factor','fun'],['Ref tham khảo','ref'],['Support s1–s10 (v26)','sup'],['Bom v26 L/M/S','bomb']];
@@ -1100,18 +1129,16 @@ function routeSum(d,R){const tm=+d.tm||0,ok=R.time<=tm*.9&&!R.goalsLeft,pct=Math
   <div class="bar2"><i style="width:${pct}%;background:${ok?'#3b82f6':'#ef4444'}"></i></div>
   <div class="facts"><span>Dùng ${pct}% thời gian</span><span>Hố cuối đạt <b style="font-size:14px;color:#0f172a">size ${R.size}</b></span><span>${R.goalsLeft?`<span class="warn">Còn ${R.goalsLeft} goal chưa ăn được</span>`:'Ăn hết goal ✓'}</span></div>
   <p class="note">Mô phỏng tham lam theo growth v26: đi từ cụm này sang cụm khác, ưu tiên cụm gần và nhiều goal; tốc độ tăng theo size hố.</p>`;}
-let FOCUS=null,SPG=0;
-function supPages(d){const P=[];let cur=[],n=0;(d.sr||[]).forEach(o=>{if(cur.length&&(n+o.it.length>9||cur.length>=3)){P.push(cur);cur=[];n=0;}cur.push(o);n+=o.it.length;});if(cur.length)P.push(cur);return P;}
-function supBlock(d){const P=supPages(d);if(SPG>=P.length)SPG=0;const pg=P[SPG]||[];
-  const lab=q=>q.length?(q[0].s===q[q.length-1].s?`s${q[0].s}`:`s${q[0].s}–${q[q.length-1].s}`):'';
-  const pager=P.length>1?`<div class="pager" role="navigation" aria-label="Trang đồ phụ"><button data-pg="${SPG-1}" ${SPG?'':'disabled'} aria-label="Trang trước">‹</button>${P.map((q,i)=>`<button data-pg="${i}" aria-current="${i===SPG}">${lab(q)}</button>`).join('')}<button data-pg="${SPG+1}" ${SPG<P.length-1?'':'disabled'} aria-label="Trang sau">›</button><span class="pi">Trang ${SPG+1}/${P.length}</span></div>`:'';
-  return pager+pg.map(o=>`<div class="srow"><div class="sl">s${o.s}<small>${o.n} cái</small></div><div class="its">${o.it.map(([id,n,k])=>`<button type="button" class="it fk${FOCUS&&FOCUS.t==='s'&&FOCUS.id===id?' sel':''}" data-f="s|${esc(id)}|${o.s}" title="${esc(id)} — bấm để xem vị trí trên map">${k==='c'?'<span class="k c">chứa</span>':k==='d'?'<span class="k d">đỡ</span>':''}<span class="ti">${imgTag(id,'#cbd5e1')}</span><b>×${n}</b><span class="nm">${esc(shortId(id))}</span></button>`).join('')}</div></div>`).join('');}
+let FOCUS=null;
+function _unusedSupPages(d){const P=[];let cur=[],n=0;(d.sr||[]).forEach(o=>{if(cur.length&&(n+o.it.length>9||cur.length>=3)){P.push(cur);cur=[];n=0;}cur.push(o);n+=o.it.length;});if(cur.length)P.push(cur);return P;}
+function supBlock(d){
+  return (d.sr||[]).map(o=>`<div class="srow"><div class="sl">s${o.s}<small>${o.n} cái</small></div><div class="its">${o.it.map(([id,n,k,inId,inN])=>`<button type="button" class="it fk${FOCUS&&FOCUS.t==='s'&&FOCUS.id===id?' sel':''}" data-f="s|${esc(id)}|${o.s}" title="${esc(id)}${inId?` — ${k==='c'?'mỗi cái chứa':'mỗi cái đỡ'} ${inN} ${esc(inId)}`:''} — bấm để xem vị trí trên map">${k==='c'?'<span class="k c">chứa</span>':k==='d'?'<span class="k d">đỡ</span>':''}<span class="ti">${imgTag(id,'#cbd5e1')}</span><b>×${n}</b><span class="nm">${esc(shortId(id))}</span>${inId?`<span class="inn ${k}">${k==='c'?'chứa':'đỡ'} ${inN}× ${imgTag(inId,'#cbd5e1',inId)}</span>`:''}</button>`).join('')}</div></div>`).join('');}
 function paneObj(d){
   const gsum=d.g.reduce((a,g,k)=>a+gn(d,k),0),ssum=(d.sr||[]).reduce((a,o)=>a+o.n,0);
   const goal=`<div class="card2"><h3>Goal card <em>${gsum} goal · ${d.g.length} loại · trái → phải</em></h3><p class="hint">Bấm vào một object để xem vị trí của nó trên map. Bấm lại để bỏ chọn.</p><div class="gcard">${d.g.map((g,k)=>`<button type="button" class="gt fk${FOCUS&&FOCUS.t==='g'&&FOCUS.gi===k?' sel':''}" data-f="g|${k}" style="border-color:${g.c}55;font:inherit;color:inherit" title="Bấm để xem vị trí G${k+1} trên map">
      <div class="im"><span class="ord">G${k+1}</span><span class="sz">s${g.s}</span>${imgTag(g.id,g.c,g.r)}</div>
      <div class="n">×${gn(d,k)}</div>${d.arch&&gn(d,k)!==g.n?`<div class="id">v26: ×${g.n}</div>`:''}<div class="nm">${esc(g.r)}</div><div class="id">${esc(g.id)}</div></button>`).join('')}</div></div>`;
-  const sup=`<div class="card2" id="supc"><h3>Đồ phụ theo size <em>${ssum} object · ${d.arch&&d.arch.cls!=='H'?'theo số dựng (đã điều chỉnh)':'đúng s1–s10 của v26'}</em></h3><div id="supb">${supBlock(d)}</div></div>`;
+  const sup=`<div class="card2" id="supc"><h3>Đồ phụ theo size <em>${ssum} object · ${d.arch&&d.arch.cls!=='H'?'theo số dựng (đã điều chỉnh)':'đúng s1–s10 của v26'}</em></h3>${(d.sr||[]).some(o=>o.it.some(it=>it[3]))?'<p class="hint">Vật chứa / vật đỡ đều có đồ: món bên trong lấy từ đồ phụ size 1 của màn (đã tính trong số size 1).</p>':''}<div id="supb">${supBlock(d)}</div></div>`;
   const bombs=`<div class="card2"><h3>Bom <em>${(d.bombs||[]).reduce((a,b)=>a+b.n,0)||'Không'} quả</em></h3>${(d.bombs||[]).length?`<div class="bl">${d.bombs.map(b=>`<div class="bi fk${FOCUS&&FOCUS.t==='b'&&FOCUS.bt===b.t?' sel':''}" role="button" tabindex="0" data-f="b|${b.t}" title="Bấm để xem vị trí bom trên map"><div class="bx">${XSVG}<em>${b.t.toLowerCase()}</em></div><div><b>${b.n}× ${BNAME[b.t]} · nguy hiểm từ size ${b.k}</b><span>${b.inside?'Trong cụm':'Ở khe nền'}${b.g?` · cạnh cụm G${b.g}`:''} · xuất hiện ở ${b.a}–${b.b}% tiến trình${b.away?` · tránh G${b.away}`:''}</span></div></div>`).join('')}</div>`:'<p>Màn nghỉ, không có bom.</p>'}</div>`;
   return goal+sup+bombs;}
 function focusName(d,F){if(!F)return'';if(F.t==='g'){const g=d.g[F.gi];return `G${F.gi+1} · ${g.r||g.id}`;}if(F.t==='s')return `${shortId(F.id)} (s${F.s})`;return BNAME[F.bt]||'Bom';}
@@ -1134,12 +1161,13 @@ function paneLd(d){
 function drawBig(){const d=D[cur],on=$('rt').checked,out={},R=draw($('big'),d,true,{route:on,noLabel:true,focus:FOCUS,cam:$('camv').checked,out});
   const fb=$('fbar');fb.classList.toggle('on',!!FOCUS);fb.innerHTML=FOCUS?`<span>Đang xem: <b>${esc(focusName(d,FOCUS))}</b> · ${out.focusN} vị trí trên map${FOCUS.t==='s'?' (vị trí dự kiến theo layout)':''}</span><button type="button" id="fclr">Hiện tất cả</button>`:'';const s=$('rsum');s.classList.toggle('on',on);s.innerHTML=on&&R?routeSum(d,R):'';}
 function open(i){
-  cur=i;const d=D[i];FOCUS=null;SPG=0;
+  cur=i;const d=D[i];FOCUS=null;
   $('dlv').style.background=DCOL[d.df];$('dlv').innerHTML=`<span><small>LEVEL</small>${d.lv}</span>`;
   $('dt').textContent=d.t;
   $('dmeta').innerHTML=`<span class="tag" style="background:${DCOL[d.df]}22;color:${DCOL[d.df]}">${esc(d.df)}</span><span class="tag pil" style="background:${PCOL[d.pil]||'#555'}">${PICO[d.pil]||''} ${esc(d.pil)}</span><span class="tag">⏱ ${esc(d.tm)} s</span><span class="tag">${esc(d.arch?d.arch.tot2:d.tot)} object</span><span class="tag">${esc(d.k)}</span>${d.arch?`<span class="tag" style="background:#0f172a;color:#fff">◆ ${esc(ARCHN[d.arch.arch])}${d.arch.hollow?' · trống giữa':''}</span>`:''}<span class="tag">Map ${esc(d.map)}</span>`;
   drawBig();
   $('p_obj').innerHTML=paneObj(d);$('p_sto').innerHTML=paneSto(d);$('p_lay').innerHTML=paneLay(d);$('p_ld').innerHTML=paneLd(d);
+  {const pg=PAGES.findIndex(p=>p.includes(i));if(pg>=0&&pg!==LPG){LPG=pg;render(true);}}
   if(!$('dlg').open){$('dlg').showModal();$('dlg').focus();}
   $('dlg').scrollTop=0;
   history.replaceState(null,'','#l'+d.lv);
@@ -1216,7 +1244,9 @@ function stats(){
 }
 $('stats').addEventListener('click',e=>{const b=e.target.closest('button[data-lv]');if(b){const i=D.findIndex(d=>d.lv==b.dataset.lv);if(i>=0)open(i);}});
 $('main').addEventListener('click',e=>{const b=e.target.closest('.c');if(b)open(+b.dataset.i)});
-for(const id of ['q','fd','fk','fp'])$(id).addEventListener('input',render);
+for(const id of ['q','fd','fk','fp'])$(id).addEventListener('input',()=>render());
+$('jump').addEventListener('click',e=>{const a=e.target.closest('[data-pg]');if(a){e.preventDefault();goPage(+a.dataset.pg);}});
+$('main').addEventListener('click',e=>{const b=e.target.closest('[data-lp]');if(b&&!b.disabled){e.stopPropagation();goPage(+b.dataset.lp);}},true);
 $('dx').addEventListener('click',()=>$('dlg').close());
 $('rt').addEventListener('change',()=>{if(cur>=0)drawBig();});
 $('camv').addEventListener('change',()=>{if(cur>=0)drawBig();});
@@ -1224,7 +1254,7 @@ $('fbar').addEventListener('click',e=>{if(e.target.closest('#fclr'))setFocus(nul
 function pickFocus(el){const d=D[cur],[t,a,b]=el.dataset.f.split('|');let F=t==='g'?{t,gi:+a}:t==='s'?{t,id:a,s:+b,c:'#334155'}:{t,bt:a};
   const same=FOCUS&&FOCUS.t===F.t&&(t==='g'?FOCUS.gi===F.gi:t==='s'?FOCUS.id===F.id:FOCUS.bt===F.bt);setFocus(same?null:F);
   if(!same&&innerWidth<=860)$('big').scrollIntoView({behavior:'smooth',block:'center'});}
-$('p_obj').addEventListener('click',e=>{const pg=e.target.closest('[data-pg]');if(pg&&!pg.disabled){SPG=+pg.dataset.pg;$('supb').innerHTML=supBlock(D[cur]);return;}const el=e.target.closest('.fk');if(el)pickFocus(el);});
+$('p_obj').addEventListener('click',e=>{const el=e.target.closest('.fk');if(el)pickFocus(el);});
 $('p_obj').addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches('.bi.fk')){e.preventDefault();pickFocus(e.target);}});
 document.querySelectorAll('#tabs button').forEach(b=>b.addEventListener('click',()=>tab(b.dataset.p)));
 $('pv').addEventListener('click',()=>step(-1));

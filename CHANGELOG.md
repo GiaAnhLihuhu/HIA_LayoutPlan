@@ -2,6 +2,23 @@
 
 Trang xem kế hoạch level L61–300 của Hunt It All (Hole Em All). Số lượng goal, size goal, support s1–s10, timer, bom và growth luôn bám **plan v26**.
 
+## [1.9.0] — 2026-12-24
+### Vật chứa / vật đỡ có đồ thật
+- Trước đây plan chỉ ghi bằng chữ "mỗi cái chứa 3 dâu…", danh sách đồ phụ có nhãn chứa / đỡ nhưng không nói món bên trong là object nào, và map chỉ vẽ vật chứa trống.
+- Giờ mọi vật chứa / vật đỡ (496 cái ở 248 màn) đều được gán món bên trong: một object size 1 của chính màn, số lượng theo plan (đã tính trong số đồ phụ size 1, không cộng thêm).
+  - Thẻ màn: dưới vật chứa ghi "chứa 4× [ảnh]", dưới vật đỡ ghi "đỡ 5× [ảnh]".
+  - Map: vật chứa là ô vuông viền tím, vật đỡ viền xanh, đồ bên trong vẽ ngay trong / trên vật. Bấm vào vật chứa thì thấy cả món bên trong.
+  - CSV: cột đồ phụ ghi `[chứa: mỗi cái 4× ID]` / `[đỡ: mỗi cái 5× ID]`.
+- Đường đi tối ưu tính đồ bên trong là bị khoá tới khi hố ≥ size vật chứa − 1 (đúng như game). L143, L185, L203 giảm còn 3 món mỗi vật để giữ đường đi trong timer; L185 vẫn 96% timer (cần xem lại).
+### Không dùng object theme Common
+- Bỏ Clock, Energy, FogShroom, MagnifyingGlass, ReverseMushroom, SpeedBoost, golden_* khỏi mọi màn (trước có ở 38 màn). Bom vẫn dùng bình thường.
+- Đồ phụ cũng không dùng đồ cảnh (nhà, máy bán hàng, đèn giao thông, hòm thư…) và object không có ảnh trong catalog.
+### Sửa ảnh bị mất
+- Tấm ảnh ghép (atlas) thêm 42 object còn thiếu (Biscuits, Cream, Cheesecake_Mini…). Mọi object trong trang đều có ảnh.
+### Phân trang danh sách màn
+- Danh sách thẻ màn chia trang theo chương (16 trang); khi tìm / lọc thì 24 màn mỗi trang. Thanh tên chương ở trên nhảy thẳng tới chương, nút chương trước / sau ở đầu và cuối danh sách.
+- Bỏ phân trang đồ phụ trong thẻ màn (hiện đủ s1–s10).
+
 ## [1.8.0] — 2026-12-24
 ### Thêm L53–60 (chương mới "Tiệm bánh ngọt & quầy ăn nhanh")
 - Trang giờ có **248 màn, 16 chương** (L53–300). L61–300 giữ nguyên hoàn toàn (đã so từng màn).

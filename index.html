@@ -88,10 +88,18 @@ header p{margin:6px 0 0;max-width:70ch}
 .jump{display:flex;gap:6px;overflow-x:auto;padding:8px 0 2px}
 .jump a{flex:none;font-size:13px;padding:4px 10px;border-radius:99px;background:var(--pk);color:var(--ink);text-decoration:none;white-space:nowrap;cursor:pointer}
 .jump a[aria-current=true]{background:#0f172a;color:#fff}
-.lpager{display:flex;align-items:center;justify-content:center;gap:10px;margin:22px 0 8px;flex-wrap:wrap}
-.lpager button{height:40px;padding:0 16px;border-radius:10px;border:1px solid #cbd5e1;background:#fff;font-weight:700;font-size:14px;color:#0f172a;cursor:pointer}
-.lpager button:disabled{opacity:.35;cursor:default}
-.lpager span{font-size:14px;color:#475569}
+.lpager{display:flex;align-items:stretch;gap:8px;margin:26px 0 10px}
+.lpager .pgs{display:flex;flex-wrap:wrap;gap:6px;flex:1;justify-content:center}
+.lpager button{border-radius:10px;border:1px solid #cbd5e1;background:#fff;color:#0f172a;cursor:pointer;font:inherit}
+.lpager button:hover:not(:disabled):not([aria-current=true]){border-color:#64748b;background:#f8fafc}
+.lpager button[aria-current=true]{background:#0f172a;color:#fff;border-color:#0f172a}
+.lpager button.chp{display:flex;flex-direction:column;align-items:flex-start;padding:6px 10px;min-width:118px;text-align:left;line-height:1.2}
+.lpager button.chp b{font-size:13px;font-weight:700}
+.lpager button.chp small{font-size:11px;opacity:.7}
+.lpager button.num{min-width:40px;height:40px;font-weight:700}
+.lpager button.pn{width:40px;flex:none;font-size:20px;font-weight:700}
+.lpager button:disabled{opacity:.3;cursor:default}
+.lptop{font-size:13px;color:#475569;margin:4px 0 -4px}.lptop span{color:#94a3b8}
 .it .inn{display:flex;align-items:center;justify-content:center;gap:3px;margin-top:4px;font-size:10.5px;font-weight:700;color:#6d28d9;background:#f5f3ff;border-radius:6px;padding:2px 3px;line-height:1.1}
 .it .inn.d{color:#0369a1;background:#f0f9ff}
 .it .inn .spr,.it .inn .noimg{width:18px;height:18px;flex:none}
@@ -1101,8 +1109,10 @@ function render(keep){
   $('jump').innerHTML=chs.map(c=>{const pg=pgOf(c);return `<a data-pg="${pg}" aria-current="${filtering()?PAGES[LPG]&&PAGES[LPG].some(i=>chOf(i)===c):pg===LPG}">${esc(c.replace(/ \(.*/,''))}</a>`;}).join('');
   const page=PAGES[LPG]||[],by={};page.forEach(i=>(by[chOf(i)]??=[]).push(i));
   const cnum=c=>shown.filter(i=>chOf(i)===c).length;
-  const pager=PAGES.length>1?`<nav class="lpager" aria-label="Phân trang danh sách màn"><button data-lp="${LPG-1}" ${LPG?'':'disabled'}>‹ ${filtering()?'Trang trước':'Chương trước'}</button><span>${filtering()?`Trang ${LPG+1}/${PAGES.length}`:`Chương ${LPG+1}/${PAGES.length}`} · L${D[page[0]]?.lv}–L${D[page[page.length-1]]?.lv}</span><button data-lp="${LPG+1}" ${LPG<PAGES.length-1?'':'disabled'}>${filtering()?'Trang sau':'Chương sau'} ›</button></nav>`:'';
-  $('main').innerHTML=page.length?pager+Object.keys(by).map((c,j)=>{const m=c.match(/^(.*) \((.*)\)$/);
+  const lab=(p,k)=>{if(filtering())return `${k+1}`;const c=chOf(p[0]);const m=c.match(/^(.*) \((.*)\)$/);return `<b>${esc(m?m[1]:c)}</b><small>L${esc(m?m[2]:'')}</small>`;};
+  const pager=PAGES.length>1?`<nav class="lpager" aria-label="Phân trang danh sách màn"><button class="pn" data-lp="${LPG-1}" ${LPG?'':'disabled'} aria-label="Trang trước">‹</button><div class="pgs">${PAGES.map((p,k)=>`<button data-lp="${k}" aria-current="${k===LPG}" class="${filtering()?'num':'chp'}">${lab(p,k)}</button>`).join('')}</div><button class="pn" data-lp="${LPG+1}" ${LPG<PAGES.length-1?'':'disabled'} aria-label="Trang sau">›</button></nav>`:'';
+  const pagerTop=PAGES.length>1?`<div class="lptop">${filtering()?`Trang ${LPG+1}/${PAGES.length}`:`Chương ${LPG+1}/${PAGES.length}`} · L${D[page[0]]?.lv}–L${D[page[page.length-1]]?.lv} <span>· chọn chương ở thanh trên hoặc cuối trang</span></div>`:'';
+  $('main').innerHTML=page.length?pagerTop+Object.keys(by).map((c,j)=>{const m=c.match(/^(.*) \((.*)\)$/);
     return `<div class="chap" id="ch${j}"><h2>${esc(m?m[2]:'')} · ${esc(m?m[1]:c)}</h2><span>${esc(D[by[c][0]].main)} · ${cnum(c)} màn</span></div><div class="grid">${by[c].map(i=>{const d=D[i];
       return `<button class="c" data-i="${i}"><div class="cv"><canvas width="360" height="360" data-i="${i}"></canvas>${pl(d.pil)}${d.arch?`<span class="ab">◆ ${esc(ARCHN[d.arch.arch])}${d.arch.hollow?' · trống giữa':''}</span>`:''}</div><div class="b"><h3><b style="background:${DCOL[d.df]}">${d.lv}</b>${esc(d.t)}</h3><p>${esc(d.st)}</p><dl>
         <dt>Goal</dt><dd class="gmini">${d.g.map((g,k)=>`<span><span class="gm" style="border-color:${g.c}">${imgTag(g.id,g.c,g.r)}</span>×${gn(d,k)} <b>s${g.s}</b></span>`).join('')}</dd>

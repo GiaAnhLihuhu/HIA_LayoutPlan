@@ -2,6 +2,11 @@
 
 Trang xem kế hoạch level L61–300 của Hunt It All (Hole Em All). Số lượng goal, size goal, support s1–s10, timer, bom và growth luôn bám **plan v26**.
 
+## [1.9.1] — 2026-12-24
+### Phân trang dễ bấm hơn
+- Cuối danh sách là hàng nút đủ 16 chương (tên + khoảng màn), bấm thẳng vào chương bất kỳ; nút ‹ › vẫn còn ở hai đầu. Khi tìm / lọc thì hàng nút là số trang.
+- Đầu danh sách chỉ còn dòng "Chương x/16 · L…–L…"; thanh tên chương ở trên cùng vẫn bấm được.
+
 ## [1.9.0] — 2026-12-24
 ### Vật chứa / vật đỡ có đồ thật
 - Trước đây plan chỉ ghi bằng chữ "mỗi cái chứa 3 dâu…", danh sách đồ phụ có nhãn chứa / đỡ nhưng không nói món bên trong là object nào, và map chỉ vẽ vật chứa trống.

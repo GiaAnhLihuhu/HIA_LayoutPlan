@@ -279,7 +279,7 @@ button.it,button.gt{font:inherit;color:inherit;width:100%;display:block}
     <label class="sw" title="Tô đồ phụ theo màu thật của object để thấy kiểu xếp trong cụm"><input type="checkbox" id="objc" checked><span class="tr"></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="8" cy="8" r="3.5"/><circle cx="16" cy="8" r="3.5"/><circle cx="12" cy="15.5" r="3.5"/></svg>Màu object</label>
     <label class="sw" title="Khu câu chuyện: tự bật khi mở tab Câu chuyện"><input type="checkbox" id="stv"><span class="tr"></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h6a3 3 0 0 1 3 3v11a2 2 0 0 0-2-2H4z"/><path d="M20 5h-6a3 3 0 0 0-3 3v11a2 2 0 0 1 2-2h7z"/></svg>Khu câu chuyện</label>
     <label class="sw"><input type="checkbox" id="camv"><span class="tr"></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8h3l2-3h8l2 3h3v11H3z"/><circle cx="12" cy="13" r="3.5"/></svg>Camera đầu màn</label>
-    <div class="lg"><span><i style="background:#111"></i>Hố</span><span><i style="background:#e2574c;box-shadow:0 0 0 3px #e2574c44"></i>Goal</span><span><i style="background:#9aa3ad"></i>Đồ phụ</span><span><b style="color:#d62828">✕</b> Bom</span><span><i style="background:#ede9fe;border:2px solid #7c3aed;border-radius:3px"></i>Vật chứa (có đồ trong)</span><span><i style="background:#e0f2fe;border:2px solid #0369a1;border-radius:3px"></i>Vật đỡ (có đồ trên)</span></div>
+    <div class="lg"><span><i style="background:#111"></i>Hố</span><span><i style="background:#e2574c;box-shadow:0 0 0 3px #e2574c44"></i>Goal</span><span><i style="background:#9aa3ad"></i>Đồ phụ</span><span><b style="color:#d62828">✕</b> Bom</span><span><i style="background:#ede9fe;border:2px solid #7c3aed;border-radius:3px"></i>Vật chứa (có đồ trong)</span><span><i style="background:#e0f2fe;border:2px solid #0369a1;border-radius:3px"></i>Vật đỡ (có đồ trên)</span><span><b style="color:#1e293b">△</b> Đồ đặt lên / bỏ vào (chồng có chủ đích)</span></div>
    </div>
    <div class="focusbar" id="fbar"></div>
    <canvas id="big" width="680" height="680"></canvas>
@@ -349,7 +349,13 @@ function sample(p,n,cx,cy,w,h,rot){
 }
 
 /* hình cụm gọn trong 1 ô: n điểm, bước p, bán kính tối đa R */
-function shapePts(kind,n,cx,cy,p,R){
+const SHLIM={line:10,rows:28,plus:21,ring:26,star:30,spiral:36,sun:36,flower:44,flower5:40,ring2:44,ring3:56,plusring:44,clus:90};
+function ringsOut(n,cx,cy,r0,p){const o=[];let r=Math.max(r0,p*.6),j=0;while(o.length<n){const cap=Math.max(6,Math.floor(2*Math.PI*r/p)),k=Math.min(n-o.length,cap);for(let i=0;i<k;i++){const a=i/k*Math.PI*2-Math.PI/2+(j%2)*Math.PI/k;o.push([cx+Math.cos(a)*r,cy+Math.sin(a)*r]);}r+=p*.9;j++;}return o;}
+function shapePts(kind,n,cx,cy,p,R){if(n<=0)return [];if(n>(SHLIM[kind]||1e9))kind=n>70?'hex':(kind==='line'||kind==='rows')?'rows2':'grid';if(kind==='rows2')kind=n<=60?'grid':'hex';let RR=R;
+  for(let it=0;it<16;it++){const o=shapePts0(kind,n,cx,cy,p,RR);if(o.length<n&&it<15){RR*=1.12;continue;}
+    let md=1e9;if(o.length>1&&o.length<=450){for(let i=0;i<o.length;i++)for(let j=i+1;j<o.length;j++){const dd=(o[i][0]-o[j][0])**2+(o[i][1]-o[j][1])**2;if(dd<md)md=dd;}md=Math.sqrt(md);}
+    if(md>=p*.95)return o;if(RR>R*3&&kind!=='grid')return shapePts('grid',n,cx,cy,p,R);if(it==15)return o;RR*=1.12;}}
+function shapePts0(kind,n,cx,cy,p,R){
   const o=[];if(n<=0)return o;
   const push=(x,y)=>o.push([x,y]);
   const fitP=(need)=>Math.min(p,need);
@@ -398,14 +404,14 @@ function shapePts(kind,n,cx,cy,p,R){
   }else if(kind==='sun'){
     const rays=Math.max(6,Math.min(12,Math.round(Math.sqrt(n)*1.6))),per=splitEven(n,rays);per.forEach((q,i)=>{const a=i/rays*Math.PI*2;for(let j=0;j<q;j++){const rr=R*(.3+.68*(q==1?.5:j/(q-1)));o.push([cx+Math.cos(a)*rr,cy+Math.sin(a)*rr]);}});
   }else if(kind==='hex'){
-    const pp=Math.max(p*.9,Math.sqrt(2*R*R*1.6/Math.max(1,n)));for(let r=-12;r<=12&&o.length<n*3;r++)for(let c=-12;c<=12;c++){const x=(c+(r%2?.5:0))*pp,y=r*pp*.866;if(Math.hypot(x,y)<=R*.95)o.push([cx+x,cy+y]);}
+    const pp=p,K=Math.ceil(Math.sqrt(n)*.75)+2;for(let r=-K;r<=K;r++)for(let c=-K;c<=K;c++){const x=(c+(r%2?.5:0))*pp,y=r*pp*.866;o.push([cx+x,cy+y]);}
     o.sort((a,b)=>Math.hypot(a[0]-cx,a[1]-cy)-Math.hypot(b[0]-cx,b[1]-cy));
   }else if(kind==='ring3'){
     const a=Math.round(n*.45),b=Math.round(n*.33);shapePts('ring',a,cx,cy,p,R).forEach(pt=>o.push(pt));shapePts('ring',b,cx,cy,p,R*.68).forEach(pt=>o.push(pt));shapePts('ring',n-a-b,cx,cy,p,R*.36).forEach(pt=>o.push(pt));
   }else if(kind==='plusring'){
     const a=Math.round(n*.55);shapePts('ring',a,cx,cy,p,R).forEach(pt=>o.push(pt));shapePts('plus',n-a,cx,cy,p,R*.62).forEach(pt=>o.push(pt));
   }else if(kind==='checkdisc'){
-    const pp=Math.max(p*.8,Math.sqrt(Math.PI*R*R*2/Math.max(1,n))*.9);for(let r=-14;r<=14;r++)for(let c=-14;c<=14;c++){if((r+c)%2)continue;const x=c*pp,y=r*pp;if(Math.hypot(x,y)<=R*.95)o.push([cx+x,cy+y]);}
+    const pp=p*.75,K=Math.ceil(Math.sqrt(n*2)*.7)+2;for(let r=-K;r<=K;r++)for(let c=-K;c<=K;c++){if((r+c)%2)continue;const x=c*pp,y=r*pp;o.push([cx+x,cy+y]);}
     o.sort((a,b)=>Math.hypot(a[0]-cx,a[1]-cy)-Math.hypot(b[0]-cx,b[1]-cy));
   }else return shapePts('grid',n,cx,cy,p,R);
   return o.slice(0,n);
@@ -441,9 +447,11 @@ const CACHE={};
 const STARTCOL=[['#f2a65a','#7cc6b4','#e57a9a'],['#f6c85f','#6fa8dc','#9fd17a'],['#c9a0dc','#f4a261','#6cc4c0'],['#ef8f7a','#8fc1e3','#f7d07a'],['#9ad1a6','#f29e8e','#a7a3e0']];
 function makeLayout(d){
   if(CACHE[d.lv])return CACHE[d.lv];
+  // khoảng cách thật theo size: lấy kích thước object ứng viên (pool2) ở bách phân vị 75, không nhỏ hơn FP
+  const PSP={};const Psp=s=>{s=Math.min(10,Math.max(1,s||1));if(PSP[s])return PSP[s];const a=((d.pool2||{})[s]||[]).map(DQ).filter(x=>x>0).sort((x,y)=>x-y);const q=a.length?a[Math.floor(a.length*.75)]:FP[s];return PSP[s]=Math.max(.8,q)*1.06;};
   if(d.arch)return CACHE[d.lv]=contize(makeArch(d),d);
   const VV=d.var||{},rnd=rng(d.lv*7919+13+(VV.seed||0)*104729),sil=VV.sil||d.sil.split(';')[0].trim(),hard=/Hard|Extreme/.test(d.df),kind=d.k==='Kể chuyện'?'Kể chuyện':'Hoa văn';
-  const g1=d.g[0],g2=d.g[1]||null,fin=d.g.slice(2);
+  const GG=d.g.map(g=>Object.assign({},g,{f:DQ(g.id)||g.f}));const g1=GG[0],g2=GG[1]||null,fin=GG.slice(2);
   // đồ phụ theo size
   const supBy={};d.sup.split('/').forEach((v,k)=>{const n=+v||0;if(n)supBy[k+1]=n;});
   const supTot=Object.values(supBy).reduce((a,b)=>a+b,0);
@@ -528,7 +536,9 @@ function makeLayout(d){
    g1Cells.forEach(t=>{const m=mir(t);if(m&&m!==t&&m.g&&t.c<mid){const s=t.g[2]+m.g[2];t.g[2]=Math.ceil(s/2);m.g[2]=Math.floor(s/2);}});}
   if(g2&&!g2Scatter&&g2Cells.length){splitEven(g2.n,g2Cells.length).forEach((q,i)=>g2Cells[i].g=[g2,1,q]);}
   // ---- đồ phụ: nhỏ gần lối vào, to về cuối; mỗi ô 1 loại (đồng nhất như AIH) ----
-  const supCells=cells.filter(t=>t.role==='sup'||t.role==='hero'||t.role==='motif');
+  // ô goal (G1/G2) cũng nhận đồ phụ làm khung bao quanh goal → các ô cỡ gần bằng nhau, không dồn hết đồ vào vài ô
+  const gArea=t=>t.g&&(t.role==='g1'||t.role==='g2')?t.g[2]*(t.g[0].f*1.1)**2:0;
+  const supCells=cells.filter(t=>t.role==='sup'||t.role==='hero'||t.role==='motif'||t.role==='g1'||t.role==='g2');
   const groups=[];const seen=new Set();supCells.slice().sort((a,b)=>dist(a)-dist(b)).forEach(t=>{if(seen.has(t))return;const P=pairOf(t.c<=mid?t:mir(t)||t).filter(o=>supCells.includes(o));P.forEach(o=>seen.add(o));if(P.length)groups.push(P);});
   const startN=Math.min(Math.round((supBy[1]||0)*.22),46),startItems=[];
   if(startN>0){supBy[1]-=startN;for(let i=0;i<startN;i++)startItems.push(1);}
@@ -540,7 +550,9 @@ function makeLayout(d){
   const slots=groups.reduce((a,P)=>a+P.length,0);
   let queue=[];sizes.forEach(s=>{for(let i=0;i<supBy[s];i++)queue.push(s);});
   const perSlot=queue.length/Math.max(1,slots);
-  let qi=0;groups.forEach((P,gi)=>{const last=gi==groups.length-1;const want=last?queue.length-qi:Math.round(perSlot*P.length);let end=Math.min(queue.length,qi+want);
+  const QA=queue.map(s=>Psp(s)**2),GAt=groups.reduce((a,P)=>a+P.reduce((b,t)=>b+gArea(t),0),0),Atot=QA.reduce((x,y)=>x+y,0),Aslot=(Atot+GAt)/Math.max(1,slots);
+  // chia đồ phụ theo DIỆN TÍCH thật (không theo số món): ô đồ to ít món hơn, ô đồ nhỏ nhiều món hơn → các ô cỡ gần bằng nhau
+  let qi=0;groups.forEach((P,gi)=>{const last=gi==groups.length-1;let want;if(last)want=queue.length-qi;else{let acc=0,k=qi;const tg=Math.max(Aslot*P.length*.3,Aslot*P.length-P.reduce((b,t)=>b+gArea(t),0));while(k<queue.length&&acc+QA[k]*.5<tg){acc+=QA[k];k++;}want=Math.max(P.length,k-qi);}let end=Math.min(queue.length,qi+want);
     // cắt đúng ranh giới size: mỗi cụm 1–2 size, không vụn
     if(!last&&end>qi&&end<queue.length){const sv=queue[end-1];let b0=end;while(b0>qi&&queue[b0-1]===sv)b0--;let b1=end;while(b1<queue.length&&queue[b1]===sv)b1++;
       const TH=(window.__SNAP??.1);if(b1-end<=want*TH)end=b1;else if(end-b0<=want*TH&&b0>qi)end=b0;}
@@ -567,33 +579,111 @@ function makeLayout(d){
     const rot=rnd()<.4&&!/Vòng|Xoắn/.test(g1.p);sample(g1.p,g1Motif,cx,cy,w,w,rot).forEach(p=>L.goals.push({x:p[0],y:p[1],f:g1.f,gi:0}));
     if(!motif.inStart)L.hero={x:cx,y:cy};
   }
-  cells.forEach(t=>{const cx=t.x,cy=t.y;
+  const placeCell=t=>{const cx=t.x,cy=t.y;
     if(t.role==='start'){L.hole={x:cx,y:cy};
       const SP={'vòng đôi':'ring2','hoa 6':'flower','xoắn':'spiral','sao 5':'star','khung vuông':'squares','bàn cờ tròn':'checkdisc','tia mặt trời':'sun','tổ ong':'hex','chữ thập':'plusring','vòng 3':'ring3','hoa 5':'flower5','sóng tròn':'ring2'};
       const key=Object.keys(SP).find(k=>(d.spat||'').startsWith(k));const sh=SP[key]||'ring2';L.spShape=sh;
       const its=t.items||[];const cols=STARTCOL[(d.lv*3)%STARTCOL.length];
       const rIn=motif&&motif.inStart?S*.28:Rc*.62;
-      shapePts(sh,its.length,cx,cy,Math.max(1.3,Math.sqrt((2*rIn)**2*.6/Math.max(1,its.length))),rIn).forEach((p,i)=>{if(Math.hypot(p[0]-cx,p[1]-cy)<1.6)return;L.sups.push({x:p[0],y:p[1],s:its[i],col:cols[(i+Math.floor(Math.atan2(p[1]-cy,p[0]-cx)*3/Math.PI+6))%3]});});
-      if(t.g&&t.g[2]>0)shapePts('ring',t.g[2],cx,cy,fitP(t.g[2],g1.f),Rc*.96).forEach(p=>L.goals.push({x:p[0],y:p[1],f:g1.f,gi:0,cell:t}));return;}
-    if(t.role==='fin'){const [g,gi,q]=t.fin;const pts=q<=4?shapePts('line',q,cx,cy-S*.05,g.f*1.35,Rc*.85):shapePts('grid',q,cx,cy,g.f*1.3,Rc*.9);pts.forEach(p=>L.goals.push({x:p[0],y:p[1],f:g.f,gi,big:1}));
-      {const pp=Math.min(fitP(t.items.length,FP[t.items[0]||1]),Math.sqrt((2*Rc)**2*.55/Math.max(1,t.items.length)));shapePts('squares',t.items.length,cx,cy,pp,Rc).forEach((p,i)=>L.sups.push({x:p[0],y:p[1],s:t.items[i],rm:pp*.5}));}return;}
-    if(t.g&&(t.role==='g1'||t.role==='g2')){const [g,gi,q]=t.g;let sh=PAT2SHAPE(g.p);if(t.c>mid)sh=mir(t)?mir(t).gshape||sh:sh;t.gshape=sh;shapePts(sh,q,cx,cy,fitP(q,g.f),Rc).forEach(p=>L.goals.push({x:p[0],y:p[1],f:g.f,gi,cell:t}));return;}
+      let rMax=0;shapePts(sh,its.length+4,cx,cy,Math.max(1.3,Psp(Math.max(1,...its)),Math.sqrt((2*rIn)**2*.6/Math.max(1,its.length))),rIn).filter(p=>Math.hypot(p[0]-cx,p[1]-cy)>=1.6).slice(0,its.length).forEach((p,i)=>{rMax=Math.max(rMax,Math.hypot(p[0]-cx,p[1]-cy)+Psp(its[i])/2);L.sups.push({x:p[0],y:p[1],s:its[i],col:cols[(i+Math.floor(Math.atan2(p[1]-cy,p[0]-cx)*3/Math.PI+6))%3]});});
+      if(motif&&motif.inStart){// motif trùm ô xuất phát: goal motif nào đè đồ mở màn thì dời ra vòng ngoài
+        const keep=[],moved=[];L.goals.forEach(o=>{if(o.gi===0&&!o.cell&&Math.hypot(o.x-cx,o.y-cy)<rMax+o.f/2+.3)moved.push(o);else keep.push(o);});
+        if(moved.length){let mx=0;keep.forEach(o=>{if(o.gi===0&&!o.cell)mx=Math.max(mx,Math.hypot(o.x-cx,o.y-cy));});const rp=ringsOut(moved.length,cx,cy,Math.max(rMax+g1.f*.6,mx+g1.f*1.1),g1.f*1.1);moved.forEach((o,i)=>{o.x=rp[i][0];o.y=rp[i][1];});}}
+      if(t.g&&t.g[2]>0)ringsOut(t.g[2],cx,cy,Math.max(Rc*.96,rMax+g1.f*.6),Math.max(fitP(t.g[2],g1.f),g1.f*1.08)).forEach(p=>L.goals.push({x:p[0],y:p[1],f:g1.f,gi:0,cell:t}));return;}
+    if(t.role==='fin'){const [g,gi,q]=t.fin;const pts=q<=4?shapePts('line',q,cx,cy-S*.05,g.f*1.35,Rc*.85):shapePts('grid',q,cx,cy,g.f*1.3,Rc*.9);pts.forEach(p=>L.goals.push({x:p[0],y:p[1],f:g.f,gi,big:1}));const gExt=Math.max(0,...pts.map(p=>Math.max(Math.abs(p[0]-cx),Math.abs(p[1]-cy))))+g.f/2;
+      {const pp=Math.max(Psp(Math.max(1,...t.items)),Math.min(fitP(t.items.length,FP[t.items[0]||1]),Math.sqrt((2*Rc)**2*.55/Math.max(1,t.items.length))));shapePts('squares',t.items.length,cx,cy,pp,Math.max(Rc,gExt+pp)).forEach((p,i)=>L.sups.push({x:p[0],y:p[1],s:t.items[i],rm:pp*.5}));}return;}
+    if(t.g&&(t.role==='g1'||t.role==='g2')){const [g,gi,q]=t.g;let sh=PAT2SHAPE(g.p);if(t.c>mid)sh=mir(t)?mir(t).gshape||sh:sh;t.gshape=sh;const GCMP={star:'diamond',sun:'hex',spiral:'hex',ring:'hex',ring3:'hex',flower:'squares',flower5:'hex',plus:'diamond',plusring:'squares',line:'grid',rows:'grid'};const gsh=d.cmp?(GCMP[sh]||sh):sh;const gp=shapePts(gsh,q,cx,cy,Math.max(fitP(q,g.f),g.f*1.08),Rc);const sq0=gsh==='squares'||gsh==='grid'||gsh==='rows'||gsh==='diamond';gp.forEach(p=>L.goals.push({x:p[0],y:p[1],f:g.f,gi,cell:t}));
+      const its=(t.items||[]).slice().sort((a,b)=>a-b);if(its.length){const pp=Psp(its[its.length-1]);const sq=sq0;
+        let ext=0;gp.forEach(p=>{ext=Math.max(ext,sq?Math.max(Math.abs(p[0]-cx),Math.abs(p[1]-cy)):Math.hypot(p[0]-cx,p[1]-cy));});ext+=g.f/2+Psp(its[0])*.6;
+        // khung: vòng tròn / vuông nối tiếp từ mép nhóm goal ra ngoài
+        const pts=[],ps=[];let r=ext,i0=0,prevP=null;while(i0<its.length){let pk=Psp(its[i0]),k=0;
+          for(let it=0;it<4;it++){const cap=sq?Math.max(4,4*(Math.max(2,Math.round(2*r/pk)+1)-1)):Math.max(6,Math.floor(2*Math.PI*r/pk));k=Math.min(its.length-i0,cap);const pk2=Psp(Math.max(...its.slice(i0,i0+k)));if(pk2<=pk+1e-6)break;pk=pk2;}
+          if(prevP!=null)r+=0;const rr=r+pk/2*0;
+          if(sq){const m=Math.max(2,Math.round(2*r/pk)+1),h=r;const per=[];for(let j=0;j<m-1;j++){const u=-h+j*2*h/(m-1);per.push([cx+u,cy-h],[cx+h,cy+u],[cx-u,cy+h],[cx-h,cy-u]);}for(let q=0;q<k;q++)pts.push(per[Math.floor(q*per.length/k)]);}
+          else{for(let q=0;q<k;q++){const a=q/k*Math.PI*2-Math.PI/2;pts.push([cx+Math.cos(a)*r,cy+Math.sin(a)*r]);}}
+          for(let q=0;q<k;q++)ps.push(pk);i0+=k;const pn=i0<its.length?Psp(its[i0]):pk;r+=(pk+pn)/2*.95;prevP=pk;}
+        its.forEach((s0,i)=>L.sups.push({x:pts[i][0],y:pts[i][1],s:s0,rm:ps[i]*.5}));}
+      return;}
     if(t.role==='motif'){const its=t.items.slice().sort((a,b)=>a-b);if(!its.length)return;const near=L.goals.filter(o=>Math.abs(o.x-cx)<S*.6&&Math.abs(o.y-cy)<S*.6);
-      let p=fitP(its.length,FP[its[0]])*.85,pts=[];for(let k=0;k<8;k++){pts=[];for(let yy=cy-S/2+p/2;yy<cy+S/2;yy+=p)for(let xx=cx-S/2+p/2;xx<cx+S/2;xx+=p)if(near.every(o=>Math.hypot(o.x-xx,o.y-yy)>o.f*.9+p*.35))pts.push([xx,yy]);if(pts.length>=its.length)break;p*=.88;}
+      let p=Math.max(Psp(its[its.length-1]),fitP(its.length,FP[its[0]])*.85),pts=[],hw=S/2;for(let k=0;k<30;k++){pts=[];for(let yy=cy-hw+p/2;yy<cy+hw;yy+=p)for(let xx=cx-hw+p/2;xx<cx+hw;xx+=p)if(near.every(o=>Math.hypot(o.x-xx,o.y-yy)>o.f/2+p/2+.1))pts.push([xx,yy]);if(pts.length>=its.length)break;hw+=p*.5;}
       its.forEach((s0,i)=>{const q=pts[Math.floor(i*pts.length/its.length)];if(q)L.sups.push({x:q[0],y:q[1],s:s0});});return;}
     // đồ phụ đồng nhất
     const its=t.items.slice().sort((a,b)=>b-a);if(!its.length)return;
     const nearStart=Math.max(Math.abs(t.c-start.c),Math.abs(t.r-start.r))<=1;
     const core=its[0]>=5&&its.length>3&&!nearStart?its.shift():null;const coreR=core?Math.min(FP[core]*.5,S*.2):0;
     const sMain=its.length?its[Math.floor(its.length/2)]:1;
-    const pp=Math.min(fitP(its.length+(core?4:0),FP[sMain]),Math.sqrt((2*Rc)**2*.62/Math.max(1,its.length+(core?4:0))));const pts=shapePts(t.shape,its.length,cx,cy,pp,Rc);
+    const pp=Math.max(Psp(its[0]||1),Math.min(fitP(its.length+(core?4:0),FP[sMain]),Math.sqrt((2*Rc)**2*.62/Math.max(1,its.length+(core?4:0)))));const CMP={ring:'hex',ring3:'hex',star:'diamond',sun:'hex',spiral:'hex',flower:'squares',flower5:'hex',plus:'diamond',plusring:'squares',line:'grid',rows:'grid',ring2:'hex',clus:'grid',checkdisc:'hex'};const shp=d.cmp?(CMP[t.shape]||t.shape):t.shape;const pts=shapePts(shp,its.length,cx,cy,pp,Math.max(Rc,core?FP[core]*.5+pp*1.1:0));
     pts.forEach((p,i)=>L.sups.push({x:p[0],y:p[1],s:its[i],rm:pp*.5}));
     if(core)L.cores.push({x:cx,y:cy,s:core});
     if(t.role==='hero'&&!nearStart){L.hero={x:cx,y:cy};}
-  });
+  };
+  const mG=L.goals.length;cells.forEach(t=>{const a=[L.goals.length,L.sups.length,L.cores.length];placeCell(t);t._r=[a,[L.goals.length,L.sups.length,L.cores.length]];const ci=cells.indexOf(t);L.sups.slice(a[1]).forEach(o=>{if(!o.cl)o.cl='c'+ci;});});
+  // ---- lưới bảng: mỗi cột / hàng rộng đúng phần đồ to nhất trong cột / hàng đó (đối xứng trái–phải), khe giữa ô giữ như 1.10 ----
+  {const mc=L.motif?[L.motif.cx,L.motif.cy]:null,GAP=Math.max(3,S*.14);
+   const ex=t=>{let ax=0,ay=0;const [a,b]=t._r;L.goals.slice(a[0],b[0]).forEach(o=>{ax=Math.max(ax,Math.abs(o.x-t.x)+o.f/2);ay=Math.max(ay,Math.abs(o.y-t.y)+o.f/2);});
+     L.sups.slice(a[1],b[1]).forEach(o=>{const r=Psp(o.s)/2;ax=Math.max(ax,Math.abs(o.x-t.x)+r);ay=Math.max(ay,Math.abs(o.y-t.y)+r);});L.cores.slice(a[2],b[2]).forEach(o=>{const r=FP[o.s]/2;ax=Math.max(ax,Math.abs(o.x-t.x)+r);ay=Math.max(ay,Math.abs(o.y-t.y)+r);});return [ax,ay];};
+   const CW=Array(C).fill(S-GAP),RH=Array(R).fill(S-GAP);
+   cells.forEach(t=>{if(t.role==='motif')return;const [ax,ay]=ex(t);CW[t.c]=Math.max(CW[t.c],2*ax);RH[t.r]=Math.max(RH[t.r],2*ay);});
+   // vùng motif (3 cột giữa × 3 hàng): đủ chỗ cho goal motif + đồ phụ trong đó
+   if(mc){let mx=0,my=0;L.goals.slice(0,mG).forEach(o=>{mx=Math.max(mx,Math.abs(o.x-mc[0])+o.f/2);my=Math.max(my,Math.abs(o.y-mc[1])+o.f/2);});
+     cells.forEach(t=>{if(t.role!=='motif')return;const [a,b]=t._r;L.sups.slice(a[1],b[1]).forEach(o=>{const r=Psp(o.s)/2;mx=Math.max(mx,Math.abs(o.x-mc[0])+r);my=Math.max(my,Math.abs(o.y-mc[1])+r);});});
+     const mcs=[...new Set(cells.filter(t=>t.role==='motif').map(t=>t.c))],mrs=[...new Set(cells.filter(t=>t.role==='motif').map(t=>t.r))];
+     const fw=(arr,idx,need)=>{const cur=idx.reduce((a,i)=>a+arr[i],0)+GAP*(idx.length-1);if(cur<need){const k=(need-GAP*(idx.length-1))/Math.max(1e-6,cur-GAP*(idx.length-1));idx.forEach(i=>arr[i]*=k);}};
+     if(mcs.length)fw(CW,mcs,2*mx);if(mrs.length)fw(RH,mrs,2*my);}
+   for(let c=0;c<C;c++){const m=Math.max(CW[c],CW[C-1-c]);CW[c]=m;CW[C-1-c]=m;}
+   const X0=[0],Y0=[0];for(let c=0;c<C;c++)X0.push(X0[c]+CW[c]+GAP);for(let r=0;r<R;r++)Y0.push(Y0[r]+RH[r]+GAP);
+   const NX=c=>X0[c]+CW[c]/2+GAP/2,NY=r=>Y0[r]+RH[r]/2+GAP/2;const sh=(o,dx,dy)=>{o.x+=dx;o.y+=dy;};
+   let mdx=0,mdy=0;if(mc){const mcs=cells.filter(t=>t.role==='motif');const ncx=mcs.reduce((a,t)=>a+NX(t.c),0)/mcs.length,ncy=mcs.reduce((a,t)=>a+NY(t.r),0)/mcs.length,ocx=mcs.reduce((a,t)=>a+t.x,0)/mcs.length,ocy=mcs.reduce((a,t)=>a+t.y,0)/mcs.length;mdx=ncx-ocx;mdy=ncy-ocy;}
+   cells.forEach(t=>{const dx=NX(t.c)-t.x,dy=NY(t.r)-t.y;const [a,b]=t._r;
+     if(t.role==='motif'){L.sups.slice(a[1],b[1]).forEach(o=>sh(o,mdx,mdy));}
+     else{L.goals.slice(a[0],b[0]).forEach(o=>sh(o,dx,dy));L.sups.slice(a[1],b[1]).forEach(o=>sh(o,dx,dy));L.cores.slice(a[2],b[2]).forEach(o=>sh(o,dx,dy));if(t.role==='start')sh(L.hole,dx,dy);if(L.hero&&t.role==='hero')sh(L.hero,dx,dy);}
+     t.x=NX(t.c);t.y=NY(t.r);
+     // ô ít đồ trong cột / hàng rộng: giãn đồ ra cho đều ô (không để khe biển > 32 u tách đảo)
+     if(t.role!=='motif'){const [ax,ay]=ex(t);const tgx=CW[t.c]/2*.9,tgy=RH[t.r]/2*.9;const k=Math.min(1.7,Math.max(1,Math.min(tgx/Math.max(1,ax),tgy/Math.max(1,ay))));
+       if(k>1.04&&window.__SPREAD){const sc=o=>{o.x=t.x+(o.x-t.x)*k;o.y=t.y+(o.y-t.y)*k;};L.goals.slice(a[0],b[0]).forEach(sc);L.sups.slice(a[1],b[1]).forEach(sc);}}});
+   if(mc){L.goals.slice(0,mG).forEach(o=>sh(o,mdx,mdy));L.motif.cx+=mdx;L.motif.cy+=mdy;if(L.hero&&!cells.some(t=>t.role==='hero'))sh(L.hero,mdx,mdy);}
+   L._S0=S;S=CW.slice().sort((a,b)=>a-b)[Math.floor(C/2)]+GAP;L.S=S;L.MW=X0[C];L.MH=Y0[R];L.CW=CW;L.RH=RH;}
+  // ---- nén: kéo từng cặp ô đối xứng về phía tâm map tới khi sát cụm bên cạnh (giữ khe 1,6 u) → bỏ khoảng trống thừa, đường đi ngắn, không tách đảo ----
+  if(!window.__NOCOMPACT){const grp=[];const done=new Set();const items=t=>{const [a,b]=t._r;return [...L.goals.slice(a[0],b[0]).map(o=>[o,o.f/2]),...L.sups.slice(a[1],b[1]).map(o=>[o,Psp(o.s)/2]),...L.cores.slice(a[2],b[2]).map(o=>[o,FP[o.s]/2])];};
+    const motifG=cells.filter(t=>t.role==='motif');
+    if(L.motif){const it=[...L.goals.slice(0,mG).map(o=>[o,o.f/2])];motifG.forEach(t=>{it.push(...items(t));done.add(t);});grp.push({it,ts:motifG,mir:0,axis:1});}
+    cells.forEach(t=>{if(done.has(t))return;const P=pairOf(t.c<=mid?t:mir(t)||t);P.forEach(o=>done.add(o));const it=[],sides=[];P.forEach((o,j)=>{const a=items(o);it.push(...a.map(x=>[...x,j]));});grp.push({it,ts:P,mir:P.length==2,axis:P.length==1&&P[0].c==mid});});
+    if(L.hole){const st=grp.find(g=>g.ts.includes(start));if(st)st.it.push([L.hole,1.5,Math.max(0,st.ts.indexOf(start))]);}
+    const all=[];grp.forEach((g,gi)=>g.it.forEach(x=>all.push([x[0],x[1],gi])));
+    const xs=all.map(a=>a[0].x),ys=all.map(a=>a[0].y);const CX=(Math.min(...xs)+Math.max(...xs))/2,CY=(Math.min(...ys)+Math.max(...ys))/2;
+    const CS=6;let H={};const rebuild=()=>{H={};all.forEach((a,i)=>{(H[Math.floor(a[0].x/CS)+'_'+Math.floor(a[0].y/CS)]??=[]).push(i);});};
+    const free=(gi,dxL,dy,dxR)=>{for(const x of grp[gi].it){const o=x[0],r=x[1],dx=(grp[gi].mir&&x[2]===1)?dxR:dxL;const nx=o.x+dx,ny=o.y+dy,cx=Math.floor(nx/CS),cy=Math.floor(ny/CS);
+        for(let u=-2;u<=2;u++)for(let v=-2;v<=2;v++){const B=H[(cx+u)+'_'+(cy+v)];if(!B)continue;for(const j of B){const q=all[j];if(q[2]===gi)continue;if(Math.hypot(q[0].x-nx,q[0].y-ny)<r+q[1]+1.2)return false;}}}
+      // cặp đối xứng: hai nửa đi ngược chiều nhau → kiểm luôn va chạm giữa hai nửa
+      if(grp[gi].mir&&dxL!==dxR){const A=grp[gi].it.filter(x=>x[2]===0),Bb=grp[gi].it.filter(x=>x[2]===1);let ax=-1e9,bx=1e9;A.forEach(x=>ax=Math.max(ax,x[0].x+dxL+x[1]));Bb.forEach(x=>bx=Math.min(bx,x[0].x+dxR-x[1]));
+        if(ax+1.2>bx){for(const x of A)for(const y of Bb)if(Math.hypot(x[0].x+dxL-y[0].x-dxR,x[0].y-y[0].y)<x[1]+y[1]+1.2)return false;}}
+      return true;};
+    rebuild();
+    for(let round=0;round<80;round++){let moved=0;
+      grp.forEach((g,gi)=>{let gx=0,gy=0;const L0=g.it.filter(x=>!g.mir||x[2]===0);L0.forEach(x=>{gx+=x[0].x;gy+=x[0].y;});gx/=Math.max(1,L0.length);gy/=Math.max(1,L0.length);
+        let vx=CX-gx,vy=CY-gy;if(g.axis)vx=0;const l=Math.hypot(vx,vy);if(l<2)return;vx/=l;vy/=l;
+        for(const st of [2,1,.5]){const dx=vx*st,dy=vy*st;const tries=[[dx,dy],[dx,0],[0,dy]];let ok=false;
+          for(const [ax,ay] of tries){if(!ax&&!ay)continue;const dxR=-ax;if(free(gi,ax,ay,dxR)){g.it.forEach(x=>{const dx2=(g.mir&&x[2]===1)?dxR:ax;x[0].x+=dx2;x[0].y+=ay;});g.ts.forEach((t,j)=>{const dx2=(g.mir&&j===1)?dxR:ax;t.x+=dx2;t.y+=ay;});moved++;ok=true;break;}}
+          if(ok){rebuild();break;}}});
+      if(!moved)break;}
+    {const singles=[];grp.forEach((g,gi)=>{if(!g.mir){singles.push(g);return;}[0,1].forEach(j=>{singles.push({it:g.it.filter(x=>x[2]===j).map(x=>[x[0],x[1],0]),ts:[g.ts[j]],mir:false,axis:false});});});
+     grp.length=0;singles.forEach(g=>grp.push(g));all.length=0;grp.forEach((g,gi)=>g.it.forEach(x=>all.push([x[0],x[1],gi])));rebuild();
+     for(let round=0;round<60;round++){let moved=0;grp.forEach((g,gi)=>{let gx=0,gy=0;g.it.forEach(x=>{gx+=x[0].x;gy+=x[0].y;});gx/=Math.max(1,g.it.length);gy/=Math.max(1,g.it.length);let vx=CX-gx,vy=CY-gy;const l=Math.hypot(vx,vy);if(l<2)return;vx/=l;vy/=l;
+       for(const st of [2,1,.5]){let ok=false;for(const [ax,ay] of [[vx*st,vy*st],[vx*st,0],[0,vy*st]]){if(!ax&&!ay)continue;if(free(gi,ax,ay,ax)){g.it.forEach(x=>{x[0].x+=ax;x[0].y+=ay;});g.ts.forEach(t=>{t.x+=ax;t.y+=ay;});moved++;ok=true;break;}}if(ok){rebuild();break;}}});if(!moved)break;}}
+    // pha 3: cụm nào vẫn còn cách cụm khác > 3 u thì dời thẳng về phía cụm gần nhất (không để cụm lẻ / đảo)
+    for(let pass=0;pass<3;pass++)grp.forEach((g,gi)=>{let best=null;for(const x of g.it)for(const q of all){if(q[2]===gi)continue;const e=Math.hypot(q[0].x-x[0].x,q[0].y-x[0].y)-x[1]-q[1];if(!best||e<best[0])best=[e,x,q];}
+      if(!best||best[0]<=3)return;const [e,x,q]=best;const ux=q[0].x-x[0].x,uy=q[0].y-x[0].y,l=Math.hypot(ux,uy)||1;let s=e-2;
+      while(s>.4){const ax=ux/l*s,ay=uy/l*s;if(free(gi,ax,ay,ax)){g.it.forEach(z=>{z[0].x+=ax;z[0].y+=ay;});g.ts.forEach(t=>{t.x+=ax;t.y+=ay;});rebuild();break;}s*=.7;}});
+    if(L.motif&&grp[0]&&grp[0].axis){const g=grp[0];}
+    {const hc=cells.find(t=>t.role==='hero');if(L.motif&&mG){const G=L.goals.slice(0,mG);const mx=G.reduce((s,o)=>s+o.x,0)/G.length,my=G.reduce((s,o)=>s+o.y,0)/G.length;L.motif.cx=mx;L.motif.cy=my;if(L.hero&&!hc)L.hero={x:mx,y:my};}if(L.hero&&hc)L.hero={x:hc.x,y:hc.y};}
+    const X=all.map(a=>a[0].x),Y=all.map(a=>a[0].y);L.MW=Math.max(...X)-Math.min(...X)+S*.5;L.MH=Math.max(...Y)-Math.min(...Y)+S*.5;}
   // G2 rải từng chiếc (kiểu SIU): đặt ở khe giữa các ô
   if(g2&&g2Scatter){const gaps=[];cells.forEach(t=>{const o=cells.find(q=>q.r==t.r&&q.c==t.c+1);if(o)gaps.push([(t.x+o.x)/2,t.y]);const u=cells.find(q=>q.r==t.r+1&&q.c==t.c);if(u)gaps.push([t.x,(t.y+u.y)/2]);});
-    for(let i=0;i<g2.n;i++){const p=gaps[Math.floor((i+.5)*gaps.length/g2.n)];if(p)L.goals.push({x:p[0],y:p[1],f:g2.f,gi:1});}}
+    const O={H:{},cs:4};L.goals.forEach(o=>occAdd(O,o.x,o.y,o.f/2));L.sups.forEach(o=>occAdd(O,o.x,o.y,Psp(o.s)/2));L.cores.forEach(o=>occAdd(O,o.x,o.y,FP[o.s]/2));
+    // mỗi chiếc đặt ở khe giữa hai ô; khe bị đồ chiếm thì dời tới chỗ trống gần nhất
+    for(let i=0;i<g2.n;i++){const p=gaps[Math.floor((i+.5)*gaps.length/g2.n)];if(!p)continue;let x=p[0],y=p[1];const r=g2.f/2+.4;
+      if(occHit(O,x,y,r)){let ok=false;for(let rad=.8;rad<40&&!ok;rad+=.8){const K=Math.max(8,Math.round(rad*3));for(let k=0;k<K;k++){const a=k/K*Math.PI*2,nx=p[0]+Math.cos(a)*rad,ny=p[1]+Math.sin(a)*rad;if(!occHit(O,nx,ny,r)){x=nx;y=ny;ok=true;break;}}}}
+      occAdd(O,x,y,g2.f/2);L.goals.push({x,y,f:g2.f,gi:1});}}
   // bom theo v26: loại L/M/S, vùng tiến trình, cạnh / trong cụm goal chỉ định; đặt ở khe nền, không gần hố
   const maxd=Math.max(...cells.map(dist))||1;
   const prog=t=>kind==='Kể chuyện'&&nz>1?(t.z/(nz-1)):(dist(t)/maxd);
@@ -613,7 +703,7 @@ function makeLayout(d){
       else{ // 8 vị trí ở khe nền quanh ô; chọn chỗ xa goal nhất (≥ bán kính hố lúc bom nguy hiểm + 1,5 u), xa hố, trong map
         let best=null,bs=-1e9;
         for(const [ex,ey] of [[-1,-1],[1,-1],[-1,1],[1,1],[0,-1],[0,1],[-1,0],[1,0]]){
-          const px=t.x+ex*S*.5,py=t.y+ey*S*.5;if(px<S*.1||py<S*.1||px>C*S-S*.1||py>R*S-S*.1)continue;
+          const px=t.x+ex*((L.CW?L.CW[t.c]:S)+S*.14)*.5,py=t.y+ey*((L.RH?L.RH[t.r]:S)+S*.14)*.5;if(px<S*.1||py<S*.1||px>L.MW-S*.1||py>L.MH-S*.1)continue;
           const gd=Math.min(1e9,...L.goals.map(o=>Math.hypot(o.x-px,o.y-py)-o.f/2)),bd=Math.min(1e9,...L.bombs.map(o=>Math.hypot(o.x-px,o.y-py)));
           const sc=Math.min(gd,gap*2)+(gd>=gap?50:0)+Math.min(bd,S)*.5+Math.hypot(px-start.x,py-start.y)*.02;
           if(sc>bs){bs=sc;best=[px,py];}}
@@ -624,6 +714,7 @@ function makeLayout(d){
   const pct={'Hard':.2,'Super Hard':.3,'Extreme':.35}[d.df]||0;
   if(pct&&g2Cells.length){const nh=Math.max(1,Math.round(g2Cells.length*pct));L.hidden=g2Cells.slice().sort((a,b)=>dist(b)-dist(a)).slice(0,nh);}
   L.cen=[...Array(nz)].map((_,i)=>{const Z=cells.filter(t=>t.z==i);if(!Z.length)return[0,0];const mx=Z.reduce((a,t)=>a+t.x,0)/Z.length,my=Z.reduce((a,t)=>a+t.y,0)/Z.length;const t=Z.slice().sort((p,q)=>Math.hypot(p.x-mx,p.y-my)-Math.hypot(q.x-mx,q.y-my))[0];return[t.x,t.y];});
+  snapBombs(L);
   if(VV.rot||VV.st)xformLayout(L,VV.rot||0,VV.st||1,!(VV.rot%90)||!VV.rot);
   unityGround(L);
   return CACHE[d.lv]=contize(L,d);
@@ -641,15 +732,56 @@ function xformLayout(L,rot,st,grid){
   if(grid&&L.cells.length){const mx=Math.min(...L.cells.map(t=>t.x)),my=Math.min(...L.cells.map(t=>t.y));L.cells.forEach(t=>{t.c=Math.round((t.x-mx)/L.S);t.r=Math.round((t.y-my)/L.S);});}
 }
 /* vật chứa / vật đỡ: dời k chấm đồ size 1 (đúng object bên trong) vào lòng / lên mặt mỗi vật */
-function contize(L,d){if(L._cz)return L;L._cz=1;supIds(L,d);const CI={};(d.sr||[]).forEach(o=>o.it.forEach(it=>{if((it[2]==='c'||it[2]==='d')&&it[3])CI[it[0]]={k:it[2],inId:it[3],n:it[4]||3};}));
-  if(!Object.keys(CI).length)return L;const sid=supIds(L,d),used=new Set(),S1=[];L.sups.forEach((q,j)=>{if(q.s===1)S1.push(j);});const DEN={};S1.forEach(j=>{const q=L.sups[j];let n=0;for(const m of S1){const z=L.sups[m];if(Math.abs(z.x-q.x)<5&&Math.abs(z.y-q.y)<5)n++;}DEN[j]=n;});
+let META={};
+/* cỡ chiếm chỗ khi xếp: vật dài được xoay theo hình (như level mẫu) nên chiếm chỗ theo cạnh ngắn; lấy trung bình nhân của 2 cạnh, không nhỏ hơn 1,05 × cạnh ngắn */
+const DQ=id=>{const m=META[id];if(!m||!m.x)return 0;const L=Math.max(m.x,m.z),W=Math.min(m.x,m.z);return Math.max(W*1.05,Math.sqrt(L*W));};
+const MT=id=>META[id]||{},ST=id=>MT(id).st||id,FA=id=>MT(id).f||'?',DL=id=>{const m=MT(id);return m.x?Math.max(m.x,m.z):FP[1];};
+function contize(L,d){if(L._cz)return L;L._cz=1;const CI={};(d.sr||[]).forEach(o=>o.it.forEach(it=>{if((it[2]==='c'||it[2]==='d')&&it[3])CI[it[0]]={k:it[2],inId:it[3],n:it[4]||3};}));
+  const sid=supIds(L,d);if(!Object.keys(CI).length){settle(L,d,sid);syncSr(L,d,sid);return L;}const used=new Set(),hx=L.hole.x,hy=L.hole.y,take={},csz={};
+  L.sups.forEach(q=>{csz[q.cl]=(csz[q.cl]||0)+1;});
+  // món bên trong: lấy đồ nhỏ (s1–s2) NGAY TRONG CỤM của vật chứa, gần nhất trước; thiếu thì lấy cụm sát bên (≤ 30 u). Không kéo đồ từ xa về.
   L.sups.forEach((o,i)=>{const c=CI[sid[i]];if(!c)return;o.cont=c.k;used.add(i);
-    const R=Math.max(.5,Math.min(FP[o.s]*.42,o.rm||99))*.55;const pool=[],hx=L.hole.x,hy=L.hole.y;L._tk=L._tk||{};L._csz=L._csz||(()=>{const m={};L.sups.forEach(q=>{if(q.s===1)m[q.cl]=(m[q.cl]||0)+1;});return m;})();L.sups.forEach((q,j)=>{if(q.s===1&&!q.cont&&!q.inC&&!used.has(j)&&Math.hypot(q.x-hx,q.y-hy)>40){const dd=Math.hypot(q.x-o.x,q.y-o.y);pool.push([j,dd<=30?dd:1000-(DEN[j]||0)]);}});
-    pool.sort((a,b)=>a[1]-b[1]);const pk=[];const nb=j=>{const q=L.sups[j];let n=0;for(const z of L.sups){if(z!==q&&!z.inC&&!z._tk&&Math.abs(z.x-q.x)<12&&Math.abs(z.y-q.y)<12)n++;if(n>=6)break;}return n;};for(const [j] of pool){if(pk.length>=c.n)break;if(nb(j)<6)continue;const cl=L.sups[j].cl;if((L._tk[cl]||0)>=Math.max(1,Math.floor(L._csz[cl]*.25)))continue;L._tk[cl]=(L._tk[cl]||0)+1;L.sups[j]._tk=1;pk.push([j]);}pk.forEach(([j],t)=>{const q=L.sups[j],a=t/c.n*Math.PI*2;used.add(j)
-      if(sid[j]!==c.inId){const sw=L.sups.findIndex((z,m)=>z.s===1&&sid[m]===c.inId&&!z.inC&&!used.has(m));if(sw>=0)sid[sw]=sid[j];sid[j]=c.inId;}
-      q.ox=q.x;q.oy=q.y;q.x=o.x+(c.n>1?Math.cos(a)*R:0);q.y=o.y+(c.n>1?Math.sin(a)*R:0);q.inC=1;q.cid=sid[i];q.lock=Math.max(1,o.s-1);q.rm=Math.min(q.rm||99,R*.55);});});
-  return L;}
-window.__lay=d=>{delete CACHE[d.lv];return makeLayout(d);};window.__FP=FP;
+    const R=Math.max(.5,Math.min(FP[o.s]*.42,o.rm||99))*.55;
+    const CC={};L.sups.forEach(q=>{const c=CC[q.cl]??=[0,0,0];c[0]+=q.x;c[1]+=q.y;c[2]++;});
+    // ưu tiên: đồ nhỏ cùng cụm → cụm sát bên (≤ 30 u) → mép ngoài của cụm đồ nhỏ đông nhất (lấy ở rìa để không thủng giữa hình)
+    const cand=[];L.sups.forEach((q,j)=>{if(j===i||q.s>2||q.cont||q.inC||used.has(j)||CI[sid[j]]||q.col)return;if(Math.hypot(q.x-hx,q.y-hy)<20)return;const dd=Math.hypot(q.x-o.x,q.y-o.y);const same=q.cl===o.cl;const c=CC[q.cl],rim=Math.hypot(q.x-c[0]/c[2],q.y-c[1]/c[2]);
+      cand.push([j,same?dd:dd<=30?100+dd:1000-rim*5-c[2]]);});
+    cand.sort((a,b)=>a[1]-b[1]);const pk=[];
+    for(const [j] of cand){if(pk.length>=c.n)break;const cl=L.sups[j].cl;if((take[cl]||0)>=Math.max(1,Math.floor(csz[cl]*.25)))continue;take[cl]=(take[cl]||0)+1;pk.push(j);}
+    pk.forEach((j,t)=>{const q=L.sups[j],a=t/Math.max(1,pk.length)*Math.PI*2;used.add(j);sid[j]=c.inId;
+      q.ox=q.x;q.oy=q.y;q.x=o.x+(pk.length>1?Math.cos(a)*R:0);q.y=o.y+(pk.length>1?Math.sin(a)*R:0);q.inC=1;q.cid=sid[i];q.lock=Math.max(1,o.s-1);q.rm=Math.min(q.rm||99,R*.55);});
+    o.inN=pk.length;
+    // không có món nào để đặt vào / lên → bỏ vật chứa, thay bằng đồ cùng size đang dùng trong cụm (không để khay / thùng trống)
+    if(!pk.length){const cnt={};L.sups.forEach((z,m)=>{if(m!==i&&z.cl===o.cl&&z.s===o.s&&!z.cont&&!z.inC&&!CI[sid[m]])cnt[sid[m]]=(cnt[sid[m]]||0)+1;});
+      let rep=Object.entries(cnt).sort((a,b)=>b[1]-a[1])[0];if(!rep){const a=(d.pool2||{})[o.s]||[];rep=a.length?[a[0]]:null;}
+      if(rep){sid[i]=rep[0];o.cont=0;delete o.inN;}}});
+  settle(L,d,sid);syncSr(L,d,sid);return L;}
+/* gỡ đè lần cuối, khi đã biết ID thật: món nào còn đè món to hơn đã đặt thì dời nhẹ tới chỗ trống gần nhất (≤ 3 lần cỡ của nó).
+   Không đụng tới đồ nằm trong / trên vật chứa (có ký hiệu riêng). */
+function snapBombs(L){const A=[...L.goals.map(o=>[o.x,o.y,o.f/2]),...L.sups.map(o=>[o.x,o.y,(o.rm||1)]),...(L.cores||[]).map(o=>[o.x,o.y,FP[o.s]/2])];if(!A.length)return;
+  // bom phải nằm sát cụm (≤ 4 u từ mép đồ gần nhất), không trơ trọi ngoài biển tạo đảo
+  L.bombs.forEach(b=>{let bi=null,bd=1e9;A.forEach(a=>{const dd=Math.hypot(a[0]-b.x,a[1]-b.y)-a[2];if(dd<bd){bd=dd;bi=a;}});if(!bi||bd<=5)return;
+    const ux=(b.x-bi[0]),uy=(b.y-bi[1]),l=Math.hypot(ux,uy)||1;let tx=bi[0]+ux/l*(bi[2]+2.5),ty=bi[1]+uy/l*(bi[2]+2.5);
+    for(let k=0;k<24;k++){const clash=A.some(a=>Math.hypot(a[0]-tx,a[1]-ty)<a[2]+1.6);if(!clash)break;tx+=ux/l*1.2;ty+=uy/l*1.2;}b.x=tx;b.y=ty;});}
+function settle(L,d,sid){const R=[];const rq=id=>{const v=DQ(id);return v>0?v/2:.6;};
+  L.goals.forEach(o=>{const g=d.g[o.gi]||{};R.push([o,rq(g.id)||o.f/2,0]);});
+  L.sups.forEach((o,i)=>{if(o.inC)return;R.push([o,rq(sid[i]),o.cont?2:1]);});
+  R.sort((a,b)=>b[1]-a[1]);const CS=4,H={};let moved=0,left=0;const key=(x,y)=>Math.floor(x/CS)+'_'+Math.floor(y/CS);
+  const hit=(x,y,r)=>{const cx=Math.floor(x/CS),cy=Math.floor(y/CS);for(let a=-3;a<=3;a++)for(let b=-3;b<=3;b++){const q=H[(cx+a)+'_'+(cy+b)];if(q)for(const [x1,y1,r1] of q)if(Math.hypot(x-x1,y-y1)<(r+r1)*.92)return true;}return false;};
+  if(L.hole)(H[key(L.hole.x,L.hole.y)]??=[]).push([L.hole.x,L.hole.y,1]);
+  for(const [o,r] of R){if(hit(o.x,o.y,r)){let ok=false;for(let rad=r*.3;rad<=r*3&&!ok;rad+=r*.3){const K=Math.max(8,Math.round(rad/r*8));for(let k=0;k<K;k++){const a=k/K*Math.PI*2,nx=o.x+Math.cos(a)*rad,ny=o.y+Math.sin(a)*rad;if(!hit(nx,ny,r)){o.x=nx;o.y=ny;ok=true;moved++;break;}}}if(!ok)left++;}
+    (H[key(o.x,o.y)]??=[]).push([o.x,o.y,r]);}
+  L._settle=[moved,left];
+  // đồ nằm trong mặt bục / lõi → "đặt lên" có chủ đích (có ký hiệu)
+  L.cores.forEach(c=>{const rc=FP[c.s]*.5;[...L.goals,...L.sups].forEach(o=>{if(!o.inC&&Math.hypot(o.x-c.x,o.y-c.y)<rc*.95){o.onTop=1;c.carry=(c.carry||0)+1;}});});}
+/* thẻ "Đồ phụ theo size" = đúng những gì đang nằm trên map (đếm từ bản đồ) */
+function syncSr(L,d,sid){if(!d.pool2||d._srs)return;d._srs=1;const cnt={},sz={},inside={};L.sups.forEach((q,i)=>{const id=sid[i];if(!id)return;const k=q.inC?'in:'+id:id;cnt[k]=(cnt[k]||0)+1;sz[id]=q.s;});
+  const CI={};(d.sr||[]).forEach(o=>o.it.forEach(it=>{if(it[2]==='c'||it[2]==='d')CI[it[0]]=it;}));
+  const by={};Object.entries(cnt).forEach(([k,n])=>{if(k.startsWith('in:'))return;const s=sz[k];const c=CI[k];const inN=c?(cnt['in:'+c[3]]||0):0;
+    (by[s]??=[]).push(c?[k,n,c[2],c[3],Math.round(inN/Math.max(1,n))]:[k,n,'f']);});
+  Object.entries(cnt).forEach(([k,n])=>{if(!k.startsWith('in:'))return;const id=k.slice(3);if(cnt[id])return;});
+  d.sr=Object.keys(by).map(Number).sort((a,b)=>a-b).map(s=>({s,n:by[s].reduce((a,x)=>a+x[1],0)+L.sups.filter(q=>q.inC&&q.s===s).length,it:by[s].sort((a,b)=>(a[2]==='f')-(b[2]==='f')||b[1]-a[1])}));}
+window.__V3={sp:(...a)=>shapePts(...a),route:(L,d)=>computeRoute(L,d),get D(){return D},get META(){return META},makeLayout:d=>makeLayout(d),supIds:(L,d)=>supIds(L,d),draw:(...a)=>draw(...a),MT:id=>MT(id),CACHE:()=>CACHE};window.__lay=d=>{delete CACHE[d.lv];return makeLayout(d);};window.__FP=FP;
 /* ---------- đất theo GroundGenerator.cs (Unity): lưới 16 u, nới 20 u, bán kính 16 u, nối đảo bằng BFS ---------- */
 function unityGround(L,extra){
   const anchors=[...L.goals,...L.sups,...(L.cores||[]),...(L.bombs||[]),L.hole,...(extra||[])];
@@ -713,8 +845,8 @@ function landPath(L,ax,ay,bx,by){
 const ARCHN={mandala:'Mandala vòng tròn',spiral:'Xoắn ốc',vignette:'Ô khung trưng bày',stripes:'Sọc dài',triangles:'Tam giác lớn',bigicon:'Biểu tượng khổng lồ',blocks:'Khối dày',fields:'Ruộng rào',trail:'Đường mòn dẫn vào sân',ring:'Đảo vành trống giữa'};
 const PF=s=>FP[Math.min(10,Math.max(1,s))];
 function aGroups(d){const A=d.arch,G=[];
-  d.g.forEach((g,i)=>G.push({goal:1,gi:i,n:A.n2[i],s:g.s,f:Math.max(PF(g.s)*.8,Math.min(g.f,PF(g.s)*1.6)),col:g.c}));
-  A.sup2.forEach((n,k)=>{if(n>0)G.push({goal:0,s:k+1,n,f:PF(k+1)});});
+  d.g.forEach((g,i)=>G.push({goal:1,gi:i,n:A.n2[i],s:g.s,f:Math.max(PF(g.s)*.8,Math.min(g.f,PF(g.s)*1.6),DQ(g.id)||g.f),col:g.c}));
+  A.sup2.forEach((n,k)=>{if(n>0){const a=((d.pool2||{})[k+1]||[]).map(DQ).filter(x=>x>0).sort((x,y)=>x-y);const q=a.length?a[Math.floor(a.length*.75)]:PF(k+1);G.push({goal:0,s:k+1,n,f:Math.max(.8,q)});}});
   G.forEach(g=>g.p=g.f*1.12);return G.sort((a,b)=>a.s-b.s||b.goal-a.goal);}
 function gridN(n,cx,cy,p,asp){asp=asp||1;let cols=Math.max(1,Math.round(Math.sqrt(n*asp)));for(let c=cols;c<=cols+3;c++)if(n%c===0&&n/c>=1&&Math.abs(c/(n/c)-asp)<.6){cols=c;break;}
   const rows=Math.ceil(n/cols),o=[];for(let r=0;r<rows;r++){const k=Math.min(cols,n-r*cols);for(let c=0;c<k;c++)o.push([cx+(c-(k-1)/2)*p,cy+(r-(rows-1)/2)*p]);}return o;}
@@ -747,10 +879,25 @@ const ICONS={
  'giọt màu':(x,y)=>(x*x+(y-.35)**2<=.42)||(y<.35&&y>-1&&Math.abs(x)<(y+1)*.48)};
 function starPoly(k,r1,r2){const o=[];for(let i=0;i<2*k;i++){const a=-Math.PI/2+i*Math.PI/k,r=i%2?r2:r1;o.push([Math.cos(a)*r,Math.sin(a)*r]);}return o;}
 function inPoly(x,y,P){let c=false;for(let i=0,j=P.length-1;i<P.length;j=i++){const [xi,yi]=P[i],[xj,yj]=P[j];if(((yi>y)!=(yj>y))&&(x<(xj-xi)*(y-yi)/(yj-yi)+xi))c=!c;}return c;}
-function fillAvoid(n,x0,y0,w,h,p,avoid){let q=p;for(let it=0;it<40;it++){const cols=Math.max(1,Math.floor(w/q)),rows=Math.max(1,Math.floor(h/q)),o=[];for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){const x=x0+(c+.5)*w/cols,y=y0+(r+.5)*h/rows;if(!avoid||!avoid(x,y))o.push([x,y]);}if(o.length>=n){const ex=o.length-n;return o.sort((a,b)=>a[1]-b[1]||a[0]-b[0]).slice(0,o.length-ex);}q*=.95;}return gridN(n,x0+w/2,y0+h/2,p*.7);}
+function fillAvoid(n,x0,y0,w,h,p,avoid){let q=p;for(let it=0;it<40;it++){const cols=Math.max(1,Math.floor(w/q)),rows=Math.max(1,Math.floor(h/q)),o=[];for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){const x=x0+(c+.5)*w/cols,y=y0+(r+.5)*h/rows;if(!avoid||!avoid(x,y))o.push([x,y]);}if(o.length>=n){const ex=o.length-n;return o.sort((a,b)=>a[1]-b[1]||a[0]-b[0]).slice(0,o.length-ex);}if(q>p*.93)q*=.97;else h+=p;}return gridN(n,x0+w/2,y0+h/2,p);}
 function chunk(n,k){return splitEven(n,Math.max(1,k));}
 /* đặt danh sách điểm cho một nhóm */
-function put(L,g,pts){const cl='g'+(L._gc=(L._gc||0)+1);pts.forEach(([x,y])=>{if(g.goal)L.goals.push({x,y,f:g.f,gi:g.gi,big:g.s>=6&&g.n<=16});else L.sups.push({x,y,s:g.s,rm:g.p*.48,cl});});}
+function occHit(O,x,y,r){const cx=Math.floor(x/O.cs),cy=Math.floor(y/O.cs);for(let a=-3;a<=3;a++)for(let b=-3;b<=3;b++){const q=O.H[(cx+a)+'_'+(cy+b)];if(q)for(const [x1,y1,r1] of q)if(Math.hypot(x-x1,y-y1)<r+r1+.12)return true;}return false;}
+function occAdd(O,x,y,r){(O.H[Math.floor(x/O.cs)+'_'+Math.floor(y/O.cs)]??=[]).push([x,y,r]);}
+/* put: đặt một nhóm điểm. Với kiểu layout bật L.smart: (1) nếu các điểm trong nhóm sát hơn kích thước thật thì giãn nhóm ra quanh tâm;
+   (2) nếu nhóm đụng đồ đã đặt thì dời CẢ NHÓM tới chỗ trống gần nhất (không đẩy từng món, giữ nguyên hình). */
+function put(L,g,pts){const cl='g'+(L._gc=(L._gc||0)+1);if(!pts.length)return;let P=pts.map(q=>[q[0],q[1]]);
+  if(L.smart){const r=Math.max(.45,g.f*.5),cx=P.reduce((a,q)=>a+q[0],0)/P.length,cy=P.reduce((a,q)=>a+q[1],0)/P.length;
+    if(P.length>1&&P.length<=600){let md=1e9;for(let i=0;i<P.length;i++)for(let j=i+1;j<P.length;j++){const dd=Math.hypot(P[i][0]-P[j][0],P[i][1]-P[j][1]);if(dd<md)md=dd;}
+      const need=2*r+.12;if(md<need*(L.noPush?.75:.97)&&md>need*.35){const k=Math.min(L.noPush?1.15:2.5,need/md);P=P.map(([x,y])=>[cx+(x-cx)*k,cy+(y-cy)*k]);}
+      else if(md<=need*.35){const Q=[];P.forEach(([x,y])=>{let nx=x,ny=y;const hit=(a,b)=>Q.some(q=>Math.hypot(q[0]-a,q[1]-b)<need*.98);if(hit(nx,ny)){let ok=false;for(let rad=need*.5;rad<need*12&&!ok;rad+=need*.5){const K=Math.max(6,Math.round(rad/need*6));for(let k=0;k<K;k++){const a=k/K*Math.PI*2;if(!hit(x+Math.cos(a)*rad,y+Math.sin(a)*rad)){nx=x+Math.cos(a)*rad;ny=y+Math.sin(a)*rad;ok=true;break;}}}}Q.push([nx,ny]);});P=Q;}}
+    if(!L.noPush){const O={H:{},cs:4};L.goals.forEach(o=>occAdd(O,o.x,o.y,Math.max(.45,o.f*.5)));L.sups.forEach(o=>occAdd(O,o.x,o.y,Math.max(.45,o.rm||PF(o.s)*.5)));
+      let mx=0,my=0,nn=0;Object.values(O.H).forEach(a=>a.forEach(([x,y])=>{mx+=x;my+=y;nn++;}));mx=nn?mx/nn:0;my=nn?my/nn:0;
+      let ux=cx-mx,uy=cy-my,ul=Math.hypot(ux,uy);if(ul<1e-3){ux=0;uy=1;ul=1;}const a0=Math.atan2(uy/ul,ux/ul);let dx=0,dy=0;
+      const hit=(ox,oy)=>P.some(([x,y])=>occHit(O,x+ox,y+oy,r));
+      if(hit(0,0)){let done=false;for(let rad=.6;rad<200&&!done;rad+=rad<10?.6:1.2){const K=Math.max(8,Math.round(rad*2));for(let k=0;k<K&&!done;k++){const t=(k%2?1:-1)*Math.ceil(k/2)*2*Math.PI/K,ox=Math.cos(a0+t)*rad,oy=Math.sin(a0+t)*rad;if(!hit(ox,oy)){dx=ox;dy=oy;done=true;}}}}
+      P=P.map(([x,y])=>[x+dx,y+dy]);}}
+  P.forEach(([x,y])=>{if(g.goal)L.goals.push({x,y,f:g.f,gi:g.gi,big:g.s>=6&&g.n<=16});else L.sups.push({x,y,s:g.s,rm:g.p*.48,cl});});}
 function startRing(L,hx,hy,g){ // vòng mở màn: 2 vòng đồ size 1 quanh hố
   if(!g||g.n<8)return 0;const p=g.p,n1=Math.min(Math.round(2*Math.PI*3.2/p),Math.floor(g.n*.3));const n2=Math.min(Math.round(2*Math.PI*(3.2+p)/p),Math.floor(g.n*.3)-n1);
   put(L,g,ringN(n1,hx,hy,3.2,0));if(n2>0)put(L,g,ringN(n2,hx,hy,3.2+p,.3));g.n-=n1+Math.max(0,n2);return n1+Math.max(0,n2);}
@@ -760,6 +907,7 @@ function arcN(n,cx,cy,r,a0,a1){const o=[];for(let i=0;i<n;i++){const a=a0+(n==1?
 function makeArch(d){
   const A=d.arch,G=aGroups(d),AV=A.v||{},rnd=rng(d.lv*977+5+(AV.seed||0)*7);
   const L={arch:A.arch,kind:'Arch',nz:1,goals:[],sups:[],cores:[],bombs:[],fences:[],walls:[],cells:[],hidden:[]};
+  L.smart=true;if(A.arch==="mandala")L.noPush=true;
   const small=G.filter(g=>g.s<=2),mid=G.filter(g=>g.s>=3&&g.s<=5),big=G.filter(g=>g.s>=6);
   let hole=[0,0];
   const s1=G.find(g=>!g.goal&&g.s==1);
@@ -838,11 +986,11 @@ function makeArch(d){
     while(ch.length<6&&ch.length){const m=ch.sort((a,b)=>b.n-a.n)[0];const hh=Math.floor(m.n/2);if(hh<4)break;m.n-=hh;ch.push({g:m.g,n:hh});}
     const big=Math.max(...ch.map(o=>o.n*o.g.p*o.g.p),1),side=Math.max(16,Math.sqrt(big/.43*1.15)),r0=8;
     ch.slice(0,6).forEach((o,k)=>{const a=-Math.PI/2+k*Math.PI/3,a1=a-Math.PI/6,a2=a+Math.PI/6,P=[[Math.cos(a1)*r0,Math.sin(a1)*r0],[Math.cos(a2)*r0,Math.sin(a2)*r0],[Math.cos(a)*(r0+side),Math.sin(a)*(r0+side)]];
-      let q=o.g.p,pts=[];for(let it=0;it<40;it++){pts=[];const xs=P.map(v=>v[0]),ys=P.map(v=>v[1]);for(let y=Math.min(...ys);y<=Math.max(...ys);y+=q*.88)for(let x=Math.min(...xs);x<=Math.max(...xs);x+=q)if(inPoly(x,y,P))pts.push([x,y]);if(pts.length>=o.n)break;q*=.95;}
+      let q=o.g.p,pts=[],PP=P;for(let it=0;it<60;it++){pts=[];const xs=PP.map(v=>v[0]),ys=PP.map(v=>v[1]);let ri=0;for(let y=Math.min(...ys);y<=Math.max(...ys);y+=q*.88,ri++)for(let x=Math.min(...xs)+(ri%2?q/2:0);x<=Math.max(...xs);x+=q)if(inPoly(x,y,PP))pts.push([x,y]);if(pts.length>=o.n)break;if(q>o.g.p*.93)q*=.97;else PP=PP.map(([x,y])=>[x*1.06,y*1.06]);}
       pts.sort((u,v)=>Math.hypot(u[0],u[1])-Math.hypot(v[0],v[1]));put(L,o.g,pts.slice(0,o.n));});
     ch.slice(6).forEach((o,k)=>oth.push({...o.g,n:o.n}));
-    const R=r0+side+8;const cl=[];oth.forEach(g=>chunk(g.n,Math.max(1,Math.min(6,Math.ceil(g.n/9)))).forEach(n=>cl.push({g,n})));
-    cl.forEach((o,i)=>{const a=-Math.PI/2+Math.PI/6+(i/cl.length)*2*Math.PI;const x=Math.cos(a)*R*.8,y=Math.sin(a)*R*.8;put(L,o.g,o.n<=7?ringN(o.n,x,y,o.n==1?0:o.g.p*.65,0):shapeFill(o.n,(u,v)=>u*u+v*v<=1,x,y,o.g.p,Math.sqrt(o.n)*o.g.p*.55));});
+    const R=Math.max(r0+side+8,...L.goals.concat(L.sups).map(o=>Math.hypot(o.x,o.y)+6));const cl=[];oth.forEach(g=>chunk(g.n,Math.max(1,Math.min(6,Math.ceil(g.n/9)))).forEach(n=>cl.push({g,n})));
+    cl.sort((u,v)=>v.n*v.g.p*v.g.p-u.n*u.g.p*u.g.p);const nIn=Math.min(6,Math.floor(cl.length/2)),nOut=cl.length-nIn;cl.forEach((o,i)=>{const inn=i<nIn,a=inn?-Math.PI/2+Math.PI/6+i*Math.PI/3:-Math.PI/2+((i-nIn+.5)/nOut)*2*Math.PI,rr=inn?R*.62:R;const x=Math.cos(a)*rr,y=Math.sin(a)*rr;put(L,o.g,o.n<=7?ringN(o.n,x,y,o.n==1?0:Math.max(o.g.p*.65,o.g.p/(2*Math.sin(Math.PI/o.n))),0):shapeFill(o.n,(u,v)=>u*u+v*v<=1,x,y,o.g.p,Math.sqrt(o.n)*o.g.p*.55));});
   }else if(T==='triangles'){
     const tri=G.filter(g=>g.n>0&&(g.s<=2||(g.goal&&g.s<=3&&g.n>=24))),lin=G.filter(g=>g.n>0&&!g.goal&&g.s==3),oth=G.filter(g=>g.n>0&&!tri.includes(g)&&!lin.includes(g));
     let K=d.arch.tot2>800?6:4;const At=tri.reduce((a,g)=>a+g.n*g.p*g.p,0);
@@ -851,22 +999,22 @@ function makeArch(d){
     if(tchunks.length>2*K)K=Math.ceil(tchunks.length/2);
     tchunks.sort((a,b)=>a.g.s-b.g.s||b.n-a.n);
     const lchunks=[];lin.forEach(g=>chunk(g.n,Math.min(K,g.n)).forEach(n=>lchunks.push({g,n})));
-    const sides=[];for(let k=0;k<K;k++){const a=tchunks[2*k],b=tchunks[2*k+1];sides.push(Math.max(14,Math.sqrt(2*Math.max(a?a.n*a.g.p*a.g.p:0,b?b.n*b.g.p*b.g.p:0)/.78)));}
+    const sides=[];for(let k=0;k<K;k++){const a=tchunks[2*k],b=tchunks[2*k+1];sides.push(Math.max(14,Math.sqrt(2*Math.max(a?a.n*a.g.p*a.g.p:0,b?b.n*b.g.p*b.g.p:0)/.55)+3));}
     const sd=Math.max(...sides),cols=K>=5?3:2,rows=Math.ceil(K/cols),dx=sd*1.3,dy=sd*1.12;
-    const triFix=(n,P,p,hyp)=>{let q=p;for(let it=0;it<40;it++){const xs=P.map(v=>v[0]),ys=P.map(v=>v[1]),o=[];for(let y=Math.min(...ys);y<=Math.max(...ys);y+=q*.88)for(let x=Math.min(...xs);x<=Math.max(...xs);x+=q)if(inPoly(x,y,P))o.push([x,y]);
-      if(o.length>=n){const [[ax,ay],[bx,by]]=hyp,len=Math.hypot(bx-ax,by-ay);o.sort((u,v)=>Math.abs((bx-ax)*(ay-v[1])-(ax-v[0])*(by-ay))-Math.abs((bx-ax)*(ay-u[1])-(ax-u[0])*(by-ay)));return o.slice(0,n);}q*=.95;}return [];};
+    const triFix=(n,P,p,hyp)=>{let q=p;for(let it=0;it<40;it++){const xs=P.map(v=>v[0]),ys=P.map(v=>v[1]),o=[];let ri=0;for(let y=Math.min(...ys);y<=Math.max(...ys);y+=q*.88,ri++)for(let x=Math.min(...xs)+(ri%2?q/2:0);x<=Math.max(...xs);x+=q)if(inPoly(x,y,P))o.push([x,y]);
+      if(o.length>=n){const [[ax,ay],[bx,by]]=hyp,len=Math.hypot(bx-ax,by-ay);o.sort((u,v)=>Math.abs((bx-ax)*(ay-v[1])-(ax-v[0])*(by-ay))-Math.abs((bx-ax)*(ay-u[1])-(ax-u[0])*(by-ay)));return o.slice(0,n);}if(q>p*.93)q*=.97;else{const mx=(P[0][0]+P[1][0]+P[2][0])/3,my=(P[0][1]+P[1][1]+P[2][1])/3;P=P.map(([x,y])=>[mx+(x-mx)*1.06,my+(y-my)*1.06]);}}return [];};
     for(let k=0;k<K;k++){const c=k%cols,r=Math.floor(k/cols),side=sides[k],cx=(c-(cols-1)/2)*dx+(r%2?sd*.3:-sd*.3),cy=(r-(rows-1)/2)*dy,h=side/2;
       const a=[cx-h,cy-h],b=[cx+h,cy-h],e=[cx-h,cy+h],f=[cx+h,cy+h],t1=tchunks[2*k],t2=tchunks[2*k+1],l=lchunks[k];
       const off=l?l.g.p*.9:1.2;
       if(t1)put(L,t1.g,triFix(t1.n,[a,[b[0]-off,b[1]],[e[0],e[1]-off]],t1.g.p,[b,e]));
       if(t2)put(L,t2.g,triFix(t2.n,[[b[0],b[1]+off],f,[e[0]+off,e[1]]],t2.g.p,[b,e]));
-      if(l)put(L,l.g,lineN(l.n,b[0]-l.g.p*.3,b[1]+l.g.p*.3,e[0]+l.g.p*.3,e[1]-l.g.p*.3));}
+      if(l){const cap=Math.max(2,Math.floor(Math.hypot(e[0]-b[0],e[1]-b[1])/(l.g.p*1.02))+1),nl=Math.min(l.n,cap);put(L,l.g,lineN(nl,b[0]-l.g.p*.3,b[1]+l.g.p*.3,e[0]+l.g.p*.3,e[1]-l.g.p*.3));if(l.n>nl)lchunks.push({g:l.g,n:l.n-nl});}}
     lchunks.slice(K).forEach(o=>oth.push({...o.g,n:o.n,_x:1}));
     // ụ đồ: khung quanh dải cờ (trên + hai bên), chừa phía dưới cho hố
     const bx0=-(cols-1)/2*dx-sd*.8-6,bx1=(cols-1)/2*dx+sd*.8+6,by0=-(rows-1)/2*dy-sd*.5-7,by1=(rows-1)/2*dy+sd*.5;
     const cl=[];oth.forEach(g=>chunk(g.n,Math.max(1,Math.min(6,Math.ceil(g.n/9)))).forEach(n=>cl.push({g,n})));
     const per=(bx1-bx0)+2*(by1-by0),at=t=>t<(by1-by0)?[bx0,by1-t]:t<(by1-by0)+(bx1-bx0)?[bx0+t-(by1-by0),by0]:[bx1,by0+t-(by1-by0)-(bx1-bx0)];
-    cl.forEach((o,i)=>{const [x,y]=at((i+.5)/cl.length*per);put(L,o.g,o.n<=7?ringN(o.n,x,y,o.n==1?0:o.g.p*.65,0):shapeFill(o.n,(u,v)=>u*u+v*v<=1,x,y,o.g.p,Math.sqrt(o.n)*o.g.p*.55));});
+    cl.forEach((o,i)=>{const [x,y]=at((i+.5)/cl.length*per);put(L,o.g,o.n<=7?ringN(o.n,x,y,o.n==1?0:Math.max(o.g.p*.65,o.g.p/(2*Math.sin(Math.PI/o.n))),0):shapeFill(o.n,(u,v)=>u*u+v*v<=1,x,y,o.g.p,Math.sqrt(o.n)*o.g.p*.55));});
     hole=[0,by1+8];
   }else if(T==='bigicon'){
     const g1=G.find(g=>g.goal&&g.gi===0);const icon=ICONS[A.icon]||ICONS['ngôi sao'];
@@ -889,11 +1037,12 @@ function makeArch(d){
       {const gw2=side*.14,m=x0+side/2,yT=y0,yB=y0+side;const segs=[[x0,yT,x0,yB],[x0+side,yT,x0+side,yB]];if(r==0){segs.push([x0,yT,x0+side,yT],[x0,yB,m-gw2,yB],[m+gw2,yB,x0+side,yB]);}else{segs.push([x0,yB,x0+side,yB],[x0,yT,m-gw2,yT],[m+gw2,yT,x0+side,yT]);}segs.forEach(s=>L.fenceSegs=(L.fenceSegs||[]).concat([s]));}const o=fc[k];const hasPed=(k%2==(r==0?1:0))&&ped.length;
       const cx=x0+side/2,cy=y0+side/2;
       if(o){if(hasPed)pedSlots.push([cx,cy]);const hh=Math.min(side-2.4,Math.ceil(o.n/Math.max(1,Math.floor((side-2.4)/o.g.p)))*o.g.p+o.g.p*.2);const pts=fillAvoid(o.n,x0+1.2,y0+1.2,side-2.4,hasPed?side-2.4:hh,o.g.p,hasPed?(x,y)=>Math.hypot(x-cx,y-cy)<side*.24:null);put(L,o.g,pts);
-        (o.extra||[]).forEach((e,j)=>put(L,e.g,lineN(e.n,x0+1,y0+side+1.4+j*e.g.p,x0+side-1,y0+side+1.4+j*e.g.p)));}}
-    ped.forEach(g=>{const parts=chunk(g.n,Math.max(1,pedSlots.length));parts.forEach((n,j)=>{const [x,y]=pedSlots[j%pedSlots.length]||[0,-road/2-side*1.4];L.cores.push({x,y,s:Math.min(10,g.s+2)});put(L,g,n<=8?ringN(n,x,y,g.p*.9,0):[...ringN(Math.ceil(n*.6),x,y,g.p*1.6,0),...ringN(n-Math.ceil(n*.6),x,y,g.p*.7,.4)]);});});
-    const H=2*side+road;const outPos=[[-W/2-8,-H/2-6],[W/2+8,-H/2-6],[-W/2-8,H/2+6],[W/2+8,H/2+6]];let oi=0;
+        {let ey=r==0?y0-1.4:y0+side+1.4;(o.extra||[]).forEach(e=>{const per=Math.max(1,Math.floor((side-2)/e.g.p)),rows=Math.ceil(e.n/per);const top=r==0?ey-rows*e.g.p:ey;put(L,e.g,rowsIn(e.n,x0+1,top,side-2,e.g.p));ey=r==0?top-.4:ey+rows*e.g.p+.4;});}}}
+    ped.forEach(g=>{const parts=chunk(g.n,Math.max(1,pedSlots.length));parts.forEach((n,j)=>{const [x,y]=pedSlots[j%pedSlots.length]||[0,-road/2-side*1.4];L.cores.push({x,y,s:Math.min(10,g.s+2)});const rr=(k,r0)=>k<=1?0:Math.max(r0,g.p/(2*Math.sin(Math.PI/k)));let pts;if(n<=8)pts=ringN(n,x,y,rr(n,g.p*.9),0);else{const ni=Math.max(1,Math.min(Math.floor(n*.4),6)),no=n-ni,ri=rr(ni,g.p*.7),ro=Math.max(rr(no,g.p*1.6),ri+g.p);pts=[...ringN(no,x,y,ro,0),...ringN(ni,x,y,ri,.4)];}put(L,g,pts);});});
+    // hàng đồ to ngoài mép: mỗi hàng nối tiếp ra ngoài (con trỏ cộng dồn trên / dưới), không chồng lên hàng của nhóm khác
+    const H=2*side+road;const FC={t:-H/2-3,b:H/2+3};out.sort((a,b)=>a.s-b.s);const outPos=[[-W/2-8,-H/2-6],[W/2+8,-H/2-6],[-W/2-8,H/2+6],[W/2+8,H/2+6]];let oi=0;
     out.forEach(g=>{if(g.n<=8){put(L,g,ringN(g.n,0,0,1,0).map((_,i)=>outPos[(oi+i)%4]).map(([x,y],i)=>[x,y+(Math.floor((oi+i)/4))*g.p*1.2]));oi+=g.n;}
-      else{const per=Math.max(1,Math.floor(W/g.p));const parts=chunk(g.n,Math.ceil(g.n/per));parts.forEach((n,j)=>{const y=(j%2?H/2+3+Math.floor(j/2)*g.p:-H/2-3-Math.floor(j/2)*g.p);put(L,g,lineN(n,-(n-1)*g.p/2,y,(n-1)*g.p/2,y));});}});
+      else{const per=Math.max(1,Math.floor((W+12)/g.p));const parts=chunk(g.n,Math.ceil(g.n/per));parts.forEach((n)=>{const bot=(-FC.t)>FC.b;const y=bot?FC.b+g.p/2:FC.t-g.p/2;if(bot)FC.b+=g.p;else FC.t-=g.p;put(L,g,lineN(n,-(n-1)*g.p/2,y,(n-1)*g.p/2,y));});}});
     hole=[0,0];L.walls.push([-W/2,-road/2+.5,W/2,-road/2+.5],[-W/2,road/2-.5,W/2,road/2-.5]);
   }else if(T==='trail'){
     // đường mòn chữ Z: hố dưới phải → sân rào trên trái
@@ -974,6 +1123,10 @@ function makeArch(d){
   // goal giấu (Hard+): cụm G2 xa hố nhất
   const hp={'Hard':.2,'Super Hard':.3,'Extreme':.35}[d.df]||0;
   if(hp){const g2=L.goals.filter(o=>o.gi===1).sort((a,b)=>Math.hypot(b.x-L.hole.x,b.y-L.hole.y)-Math.hypot(a.x-L.hole.x,a.y-L.hole.y));const nh=Math.max(1,Math.round(hp*10));for(let i=0;i<g2.length&&L.hidden.length<nh;i+=Math.max(1,Math.floor(g2.length*hp/nh))){const o=g2[i];if(L.hidden.every(h=>Math.hypot(h.x-o.x,h.y-o.y)>12))L.hidden.push({x:o.x,y:o.y});}}
+  // bục / lõi trong kiểu khuôn là object thật: trừ bớt đồ phụ cùng size (xa hố nhất) để tổng số đúng v26
+  (L.cores||[]).forEach(c=>{let bi=-1,bd=-1;L.sups.forEach((o,k)=>{if(o.inC||o._rm)return;const ds=Math.abs(o.s-c.s);const sc=(ds===0?1e6:ds<=1?5e5:0)+Math.hypot(o.x-L.hole.x,o.y-L.hole.y);if(sc>bd){bd=sc;bi=k;}});if(bi>=0)L.sups[bi]._rm=1;});
+  L.sups=L.sups.filter(o=>!o._rm);
+  snapBombs(L);
   L.cen=[[L.hole.x,L.hole.y]];
   const anch=[];(L.walls||[]).forEach(([a,b,c,e])=>{const n=Math.max(2,Math.ceil(Math.hypot(c-a,e-b)/4));for(let i=0;i<=n;i++)anch.push({x:a+(c-a)*i/n,y:b+(e-b)*i/n});});
   (L.fenceSegs||[]).forEach(([a,b,c,e])=>{const n=Math.max(2,Math.ceil(Math.hypot(c-a,e-b)/4));for(let i=0;i<=n;i++)anch.push({x:a+(c-a)*i/n,y:b+(e-b)*i/n});});
@@ -1024,23 +1177,42 @@ function supIds(L,d){if(L._sid)return L._sid;const N=L.sups.length,out=new Array
   const CL={};L.sups.forEach((o,i)=>(CL[o.cl]??=[]).push(i));
   // 2) bộ object theo size (lấy ID từ roster; SỐ LƯỢNG do cụm quyết định, không chẻ dải theo số cũ)
   const POOL={},CONT={};(d.sr||[]).forEach(r=>r.it.forEach(it=>{if(it[2]==='c'||it[2]==='d')(CONT[r.s]??=[]).push({id:it[0],n:it[1],done:0});else (POOL[r.s]??=[]).push(it[0]);}));
-  Object.values(POOL).forEach(a=>a.sort());const got={};let ord=0;const lastUse={};
+  if(d.pool2){Object.keys(POOL).forEach(k=>delete POOL[k]);Object.entries(d.pool2).forEach(([s,a])=>POOL[s]=a.slice());}else Object.values(POOL).forEach(a=>a.sort());
+  const got={};let ord=0;const lastUse={};const stCell={};let curFam=null,curTh=null,curCl='';
   const pickIds=(s,k,avoid)=>{let a=(POOL[s]||[]).slice();if(!a.length)a=(CONT[s]||[]).map(c=>c.id);if(!a.length)return [];
-    const sc=id=>(avoid.includes(id)?100:0)+((lastUse[id]??-99)>=ord-1?10:0)+(got[id]||0)/1000;a.sort((x,y)=>sc(x)-sc(y)||(x<y?-1:1));return a.slice(0,Math.min(k,a.length));};
-  const setIds=(idxs,id)=>{idxs.forEach(i=>out[i]=id);got[id]=(got[id]||0)+idxs.length;lastUse[id]=ord;};
+    const ix={};a.forEach((id,i)=>ix[id]=i);
+    // điểm: tránh trùng; loại đồ (gốc tên) đã nằm ở cụm khác thì phạt nặng (không rải bút chỗ này bút màu khác chỗ kia); lệch họ với cụm thì phạt
+    const sc=id=>(avoid.includes(id)?100:0)+(stCell[ST(id)]&&stCell[ST(id)]!==curCl?12:0)+(curFam&&FA(id)!==curFam?4:0)+(curTh&&MT(id).th!==curTh?4:0)+((lastUse[id]??-99)>=ord-1?2:0)+ix[id]/50+(got[id]||0)/1000;
+    a.sort((x,y)=>sc(x)-sc(y)||(x<y?-1:1));const first=a[0];if(k<2)return [first];
+    // cặp 2 món trong một dải: ưu tiên biến thể màu cùng gốc, rồi cùng họ
+    const rest=a.slice(1).sort((x,y)=>((ST(x)===ST(first)?0:FA(x)===FA(first)?1:2)-(ST(y)===ST(first)?0:FA(y)===FA(first)?1:2))||sc(x)-sc(y));
+    return [first].concat(rest.slice(0,k-1));};
+  const setIds=(idxs,id)=>{idxs.forEach(i=>out[i]=id);got[id]=(got[id]||0)+idxs.length;lastUse[id]=ord;if(!stCell[ST(id)])stCell[ST(id)]=curCl;if(!curFam)curFam=FA(id);if(!curTh)curTh=MT(id).th;};
   const take=(s,idxs,avoid,used)=>{if(!idxs.length)return used;const [id]=pickIds(s,1,avoid.concat(used));if(id){setIds(idxs,id);used.push(id);}return used;};
   const cellOf=cl=>cl[0]==='c'?L.cells[+cl.slice(1)]:null;
   const keys=Object.keys(CL).sort((a,b)=>{const A=CL[a],B=CL[b];const ya=A.reduce((s,i)=>s+L.sups[i].y,0)/A.length,yb=B.reduce((s,i)=>s+L.sups[i].y,0)/B.length,xa=A.reduce((s,i)=>s+L.sups[i].x,0)/A.length,xb=B.reduce((s,i)=>s+L.sups[i].x,0)/B.length;return Math.round(ya/20)-Math.round(yb/20)||xa-xb;});
   const REC=[];let prevIds=[];
-  keys.forEach((cl,ci)=>{ord++;const M=CL[cl];const cx=M.reduce((s,i)=>s+L.sups[i].x,0)/M.length,cy=M.reduce((s,i)=>s+L.sups[i].y,0)/M.length;
+  const CEN={};keys.forEach(cl=>{const M=CL[cl];CEN[cl]=[M.reduce((s,i)=>s+L.sups[i].x,0)/M.length,M.reduce((s,i)=>s+L.sups[i].y,0)/M.length,M.length];});
+  const allX=L.sups.map(o=>o.x),mx=(Math.min(...allX)+Math.max(...allX))/2;const MIR={};
+  keys.forEach(a=>{const A=CEN[a];if(Math.abs(A[0]-mx)<6)return;keys.forEach(b=>{if(a===b||MIR[a]||MIR[b])return;const B=CEN[b];if(Math.abs(A[0]+B[0]-2*mx)<8&&Math.abs(A[1]-B[1])<8&&Math.abs(A[2]-B[2])<=Math.max(2,A[2]*.15)){MIR[a]=b;MIR[b]=a;}});});
+  const DONE={};
+  keys.forEach((cl,ci)=>{ord++;curCl=cl;curFam=null;curTh=null;const M=CL[cl];const cx=M.reduce((s,i)=>s+L.sups[i].x,0)/M.length,cy=M.reduce((s,i)=>s+L.sups[i].y,0)/M.length;
+    if(MIR[cl]&&DONE[MIR[cl]]){const P=DONE[MIR[cl]];const bs={};M.forEach(i=>(bs[L.sups[i].s]??=[]).push(i));let ok=true;
+      Object.entries(bs).forEach(([s,g])=>{const src=P.bySize[s];if(!src||!src.length){ok=false;return;}
+        // gán theo vị trí soi gương: điểm gần ảnh gương nhất lấy ID đó
+        g.forEach(i=>{const q=L.sups[i];let best=src[0],bd=1e9;src.forEach(([x,y,id])=>{const dd=(2*mx-x-q.x)**2+(y-q.y)**2;if(dd<bd){bd=dd;best=[x,y,id];}});out[i]=best[2];got[best[2]]=(got[best[2]]||0)+1;});});
+      if(ok){const r=Object.assign({},P.rec,{cl,cx,cy,mirror:MIR[cl]});REC.push(r);prevIds=P.rec.ids;return;}}
     const t=cellOf(cl),shape=t?(t.role==='start'?(L.spShape||'ring2'):t.shape||'grid'):(L.arch||'');const rec={cl,cx,cy,shape,bands:[],n:M.filter(i=>!L.sups[i].inC).length};
     // vòng mở màn: mỗi màu một object
-    if(M.some(i=>L.sups[i].col)){const byc={};M.forEach(i=>(byc[L.sups[i].col||'_']??=[]).push(i));const used=[];Object.values(byc).forEach(g=>{const s0=L.sups[g[0]].s;const u0=used.length;take(s0,g,prevIds,used);rec.bands.push({s:s0,ids:used.slice(u0)});});rec.type='start';rec.ids=used;REC.push(rec);prevIds=used;return;}
+    if(M.some(i=>L.sups[i].col)){const byc={};M.forEach(i=>(byc[(L.sups[i].col||'_')+'|'+L.sups[i].s]??=[]).push(i));const used=[];Object.values(byc).forEach(g=>{const s0=L.sups[g[0]].s;const u0=used.length;take(s0,g,prevIds,used);rec.bands.push({s:s0,ids:used.slice(u0)});});rec.type='start';rec.ids=used;REC.push(rec);prevIds=used;return;}
     // xếp lại size trong cụm: đồ to ở tâm, nhỏ ra ngoài (cụm hình vòng); lưới / hàng giữ chỗ
     const radial=!/^(grid|squares|diamond|rows|line|checkdisc)$/.test(shape)&&!L.arch;
     if(radial&&M.length>3){const sz=M.map(i=>L.sups[i].s).sort((a,b)=>b-a);const pos=M.slice().sort((a,b)=>Math.hypot(L.sups[a].x-cx,L.sups[a].y-cy)-Math.hypot(L.sups[b].x-cx,L.sups[b].y-cy));
       const xy=pos.map(i=>[L.sups[i].x,L.sups[i].y,L.sups[i].rm]);M.slice().sort((a,b)=>L.sups[b].s-L.sups[a].s).forEach((i,k)=>{L.sups[i].x=xy[k][0];L.sups[i].y=xy[k][1];});}
     const bySize={};M.forEach(i=>(bySize[L.sups[i].s]??=[]).push(i));const sizes=Object.keys(bySize).map(Number).sort((a,b)=>b-a);
+    {const fs={};sizes.forEach(s0=>{const seen=new Set();(POOL[s0]||[]).forEach(id=>{const f=FA(id);if(seen.has(f))return;if(stCell[ST(id)]&&stCell[ST(id)]!==cl)return;seen.add(f);fs[f]=(fs[f]||0)+bySize[s0].length+3;});});
+     const best=Object.entries(fs).sort((a,b)=>b[1]-a[1])[0];curFam=best?best[0]:null;
+     if(curFam){const ths={};sizes.forEach(s0=>(POOL[s0]||[]).forEach(id=>{if(FA(id)===curFam)ths[MT(id).th]=(ths[MT(id).th]||0)+1;}));curTh=(Object.entries(ths).sort((a,b)=>b[1]-a[1])[0]||[null])[0];}}
     const used=[];const ang=i=>Math.atan2(L.sups[i].y-cy,L.sups[i].x-cx);
     // vật chứa / vật đỡ: đặt ở lõi (gần tâm) của dải cùng size đầu tiên đủ chỗ
     sizes.forEach(s0=>{(CONT[s0]||[]).forEach(c=>{if(c.done>=c.n)return;const g=bySize[s0];const need=c.n-c.done;if(!g||g.length<need)return;
@@ -1061,7 +1233,8 @@ function supIds(L,d){if(L._sid)return L._sid;const N=L.sups.length,out=new Array
       rec.bands.push({s:s0,mode,ids:[...new Set(used.slice(u0))]});});
     const multi=rec.bands.length>1;const bm=rec.bands.map(b=>b.mode);
     rec.type=bm.includes('checker')?'checker':bm.includes('frame')?'frame':bm.includes('rows')?'rows':bm.includes('alt')?'alt':multi?(radial?(rec.bands[0].ids.length&&bySize[sizes[0]].length<=4?'corering':'nest'):'nest'):'uni';
-    rec.ids=[...new Set(used)];REC.push(rec);prevIds=rec.ids;});
+    rec.ids=[...new Set(used)];REC.push(rec);prevIds=rec.ids;
+    const bsz={};M.forEach(i=>{if(out[i])(bsz[L.sups[i].s]??=[]).push([L.sups[i].x,L.sups[i].y,out[i]]);});DONE[cl]={rec,bySize:bsz};});
   out.forEach((v,i)=>{if(!v){const s0=L.sups[i].s;const id=(POOL[s0]||[])[0]||((CONT[s0]||[])[0]||{}).id||null;out[i]=id;}});
   // containers chưa đặt hết (không cụm nào đủ chỗ): đổi nhãn chấm cùng size gần tâm cụm bất kỳ
   Object.entries(CONT).forEach(([s0,arr])=>arr.forEach(c=>{let need=c.n-c.done;if(need<=0)return;for(let i=0;i<N&&need>0;i++){if(L.sups[i].s==s0&&!arr.some(z=>z.id===out[i])){out[i]=c.id;need--;c.done++;}}}));
@@ -1098,7 +1271,9 @@ function draw(cv,d,full,opt){
   const order=L.sups.map((o,i)=>i).sort((a,b)=>(L.sups[a].inC?1:0)-(L.sups[b].inC?1:0));
   order.forEach(i=>{const o=L.sups[i],m=(sid&&(sid[i]===F.id||(o.inC&&o.cid===F.id)))||(F&&F.t==='c'&&o.cl===F.cl);if(m){FH.push([o.x,o.y,rr(o),o]);return;}const sa=x.globalAlpha;if(o.cont||o.inC)x.globalAlpha=F?DIM:1;supDot(o);x.globalAlpha=sa;});
   x.globalAlpha=F?DIM:1;
-  L.cores.forEach(o=>{const r=Math.max(3,Math.min(FP[o.s]*.5,L.S*.2)*sc);x.lineWidth=Math.max(1.2,W/320);x.strokeStyle='#5b4fc4';x.fillStyle='rgba(255,255,255,.6)';x.beginPath();x.rect(X(o.x)-r,Y(o.y)-r,2*r,2*r);x.fill();x.stroke();});
+  L.cores.forEach(o=>{const r=Math.max(3,Math.min(FP[o.s]*.5,L.S*.2)*sc);x.lineWidth=Math.max(1.2,W/320);x.strokeStyle=o.carry?'#1d6fb8':'#5b4fc4';x.fillStyle='rgba(255,255,255,.6)';x.beginPath();x.rect(X(o.x)-r,Y(o.y)-r,2*r,2*r);x.fill();x.stroke();});
+  {const tri=(px,py,s)=>{x.beginPath();x.moveTo(px,py-s);x.lineTo(px+s*.9,py+s*.6);x.lineTo(px-s*.9,py+s*.6);x.closePath();x.fillStyle='#fff';x.fill();x.lineWidth=Math.max(.8,W/600);x.strokeStyle='#1e293b';x.stroke();};
+   const ts=Math.max(2.2,W/260);[...L.sups.filter(o=>o.inC||o.onTop),...L.goals.filter(o=>o.onTop)].forEach(o=>tri(X(o.x),Y(o.y),ts));}
   // goal giấu trong vật chứa (Hard+)
   (L.hidden||[]).forEach(t=>{const w=S*.9;x.setLineDash([5,4]);x.lineWidth=Math.max(1.5,W/260);x.strokeStyle='#6d28d9';x.beginPath();x.roundRect(X(t.x)-w/2,Y(t.y)-w/2,w,w,w*.12);x.stroke();x.setLineDash([]);
     if(full){x.fillStyle='#6d28d9';x.font=`700 ${Math.max(10,W/62)}px sans-serif`;x.textAlign='left';x.textBaseline='top';x.fillText('giấu',X(t.x)-w/2+3,Y(t.y)-w/2+2);}});
@@ -1352,7 +1527,7 @@ function mdToHtml(md){const e=s=>s.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;',
   return o+(inL?'</ul>':'');}
 fetch('CHANGELOG.md').then(r=>r.ok?r.text():'').then(t=>{if(!t)return;const v=t.match(/^## \[([^\]]+)\]/m);if(v)$('clVer').textContent='v'+v[1];$('clBody').innerHTML=mdToHtml(t);}).catch(()=>{});
 $('clBtn').addEventListener('click',()=>$('clDlg').showModal());$('clX').addEventListener('click',()=>$('clDlg').close());
-Promise.all([fetch('data.json').then(r=>r.json()),fetch('img/atlas.json').then(r=>r.ok?r.json():null).catch(()=>null)]).then(([j,a])=>{D=j;ATL=a;stats();render();fromHash()}).catch(()=>{$('main').innerHTML='<p>Không tải được dữ liệu.</p>'});
+Promise.all([fetch('data.json').then(r=>r.json()),fetch('img/atlas.json').then(r=>r.ok?r.json():null).catch(()=>null),fetch('meta.json').then(r=>r.ok?r.json():{}).catch(()=>({}))]).then(([j,a,m])=>{D=j;ATL=a;META=m||{};stats();render();fromHash()}).catch(()=>{$('main').innerHTML='<p>Không tải được dữ liệu.</p>'});
 }
 </script>
 </body>

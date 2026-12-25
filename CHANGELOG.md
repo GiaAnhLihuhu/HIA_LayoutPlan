@@ -2,6 +2,27 @@
 
 Trang xem kế hoạch level L61–300 của Hunt It All (Hole Em All). Số lượng goal, size goal, support s1–s10, timer, bom và growth luôn bám **plan v26**.
 
+## [1.11.0] — 2026-12-25 (bản thử, dựng lại trên 1.10)
+
+Giữ nguyên bố cục và vị trí cụm của 1.10. Chỉ đổi cách chọn và xếp object cho có nghĩa.
+
+- **Đúng theme màn:** đồ phụ chỉ lấy từ theme chính của màn (danh sách ứng viên mới `pool2` trong `data.json`). Không dùng goal làm đồ phụ, không dùng Common / Obstacles làm đồ rải.
+- **Mỗi cụm một nhóm đồ:** ưu tiên cùng họ, cùng theme trong một cụm. Dải hai món ưu tiên hai màu của cùng một món. Một loại đồ đã ở cụm này thì không rải sang cụm khác. Hai cụm đối xứng dùng y hệt nhau.
+- **Khay, bàn, thùng không đứng một mình:** không còn được rải hàng, chỉ xuất hiện khi có đồ đặt lên hoặc chứa bên trong. Vật chứa chọn lại theo theme. Món bên trong vừa lòng hoặc vừa mặt, lấy từ cụm của vật chứa trước. Không có gì để chứa thì thay bằng đồ cùng size.
+- **Thẻ "Đồ phụ theo size"** đếm đúng những gì đang nằm trên map.
+- **Ruộng rào (19 màn: 79, 109, 124, 131, 137, 154, 163, 176, 177, 181, 188, 199, 201, 217, 248, 250, 258, 262, 270):** sửa lỗi đè object. Hàng đồ to ngoài mép giờ nối tiếp ra ngoài, không còn chồng lên hàng của nhóm khác. Vòng goal quanh bục giãn theo số món. Ô ruộng không bóp nhỏ khoảng cách khi thiếu chỗ. Đồ dư xếp thành hàng ngay ngắn. Khoảng cách đồ phụ tính theo kích thước thật của object. Số cặp đè giảm từ khoảng 16.000 xuống khoảng 360; phần còn lại phần lớn là hũ mứt đặt trên bục (có chủ đích).
+- **Tam giác lớn (11 màn), Ô khung trưng bày (9), Đảo vành trống giữa (10), Biểu tượng khổng lồ (9), Đường mòn (3):** đặt từng nhóm theo kích thước thật. Nhóm nào xếp sát hơn kích thước object thì giãn ra quanh tâm. Nhóm nào đụng đồ đã đặt thì dời cả nhóm tới chỗ trống gần nhất, giữ nguyên hình. Tam giác không bóp khoảng cách mà nới rộng tam giác, xếp lưới so le, đường chéo giới hạn số món. Kiểu sao 6 cánh: cụm ngoài lấp vào khe giữa các cánh rồi mới tới vòng ngoài, để không tạo hồ. Vòng nhỏ ≤ 7 món có bán kính đủ cho số món. Kết quả: Tam giác lớn từ khoảng 4.600 cặp đè xuống 0, Ô khung trưng bày từ khoảng 1.700 xuống 4, Đảo vành trống giữa từ khoảng 1.700 xuống 18, Biểu tượng khổng lồ từ khoảng 1.500 xuống 245.
+- **Layout thường (148 màn): sửa đè.** Hình trong cụm không còn bị bóp khoảng cách; khoảng cách theo kích thước thật. Hình nhiều món chuyển sang dạng gọn (hàng dài, chữ thập, vòng quá đông → lưới / tổ ong). Ô goal G1 / G2 nhận thêm đồ phụ làm khung bao quanh goal, đồ phụ chia theo diện tích thật, nên các ô cỡ gần bằng nhau. Cột / hàng rộng theo ô to nhất (đối xứng trái–phải), rồi nén các cặp ô đối xứng về tâm tới khi sát nhau (khe 1,6 u): bỏ khoảng trống thừa, đường đi ngắn hơn. Vòng goal ở ô xuất phát nằm ngoài đồ mở màn. G2 rải từng chiếc né đồ có sẵn. Từ khoảng 214.000 cặp đè còn 22.
+- **Kiểu khuôn còn lại:** bật đặt theo kích thước thật cho mọi kiểu (mandala chỉ giãn nhóm, không dời, để giữ hình). Điểm trùng nhau trong nhóm được dời ra chỗ trống. Toàn bộ 248 màn: từ khoảng 270.000 cặp đè còn khoảng 500 (chủ yếu L230, L158, L134, L94 mandala vòng đồng tâm sát nhau, L100, L105, L138).
+- ⚠ **Timer:** map to hơn vì đồ đặt đúng kích thước thật. 54 màn có thời gian đi ước tính vượt 0,95 timer v26 (42 màn Hard trở lên). 15 màn bị tách đảo. Cần xử lý tiếp.
+- **Xếp gọn hơn (học từ 8 level mẫu trong repo):** cỡ chiếm chỗ của object tính theo hình chữ nhật thật, vật dài coi như được xoay theo hình (trung bình nhân hai cạnh, ≥ 1,05 × cạnh ngắn), thay cho vòng tròn theo cạnh dài. Khe giữa cụm khi nén còn 1,2 u. Nén thêm 2 pha: từng ô tự kéo vào, rồi cụm nào còn cách > 3 u thì dời về cụm gần nhất. Bom luôn sát cụm. Map trung vị 272 → 256 u. Màn vượt 0,95 timer: 54 → 37.
+- **Gỡ đè lần cuối khi đã biết ID thật:** món nào còn đè thì dời nhẹ tới chỗ trống gần nhất (≤ 3 lần cỡ của nó). Toàn bộ 248 màn còn 66 cặp đè ở 9 màn (L230 mandala, L257, L245, L237, L102, L105, L267, L283, L288).
+- **Ký hiệu chồng có chủ đích:** đồ bỏ vào vật chứa, đồ đặt lên vật đỡ và đồ nằm trên bục / lõi đều có dấu △ trắng. Bục có đồ trên viền xanh. Chú thích mới: "△ Đồ đặt lên / bỏ vào (chồng có chủ đích)".
+- **Số lượng:** bục / lõi trong kiểu khuôn trừ vào đồ phụ cùng size. Đồ mở màn không còn bị bỏ khi trùng chỗ hố. Hard trở lên đúng v26; Normal trong 10%.
+- **Hồ, đảo:** còn 1 màn tách đảo (L113). Hồ ngoài ý muốn còn ở 32 màn, phần lớn là hồ 1 ô (khoảng 16 u); lớn nhất L228 (12 ô), L252 (8 ô).
+- File mới `meta.json`: kích thước, tư thế, họ, theme catalog và gốc tên của object.
+- Đã đối chiếu đất với `GroundGenerator.cs` chạy trong Unity (L151 khớp 142/143 điểm lưới; điểm lệch do làm tròn khi xuất).
+
 ## [1.10.0] — 2026-12-24
 ### Cụm đồ phụ xếp có chủ đích
 - Trước đây: mỗi cụm trên map lấy object theo thứ tự danh sách đồ phụ cho đủ số lượng, nên một cụm hay trộn 5–7 món không liên quan, không có kiểu xếp nào rõ ràng.
